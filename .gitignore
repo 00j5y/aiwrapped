@@ -2,3 +2,6 @@
 .claude/
 token-wrapped.json
 __pycache__/
+node_modules/
+dist/
+*.tsbuildinfo
