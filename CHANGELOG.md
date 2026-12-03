@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **site** : commande PowerShell pour Windows, OS détecté automatiquement
+
+### Corrections
+
+- **collector** : fonctionne sous Windows (bases SQLite, chemins avec espaces ou accents, console sans UTF-8, `.zst` via `zstandard`)
+- **collector** : respecte `XDG_CONFIG_HOME` sous Linux
+
+### Tests
+
+- **collector** : test de bout en bout lancé par la CI sous Linux, macOS et Windows (Python 3.9 à 3.13)
+
+### Documentation
+
+- README refait, avec visuels et installation par OS
+
 ## 2.0.0 (2026-12-03)
 
 ### Fonctionnalités
