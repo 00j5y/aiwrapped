@@ -60,7 +60,7 @@ export function Hero() {
         </h1>
         <p className="mt-6 max-w-[560px] text-[17px] leading-relaxed text-muted md:text-lg">
           Claude Code, Codex, Gemini CLI, OpenCode… Token Wrapped lit les logs de tes agents IA,
-          sur ta machine, et en fait 6 stories à partager. Gratuit, sans compte, sans IA.
+          sur ta machine, et en fait 6 stories à partager. macOS, Linux ou Windows : gratuit, sans compte, sans IA.
         </p>
         <div className="mt-10 flex items-center gap-2">
           <Pill href="#start">Générer mon Wrapped</Pill>
