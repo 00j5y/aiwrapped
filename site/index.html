@@ -66,6 +66,10 @@
   .hint { margin-top: 12px; font-size: 13px; color: var(--muted); }
   .hint a { color: var(--lilac); }
 
+  .or { display: flex; align-items: center; gap: 14px; margin: 26px 0 14px; color: #6a6d88; font: 12px 'Geist Mono', monospace; text-transform: uppercase; }
+  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .prompt { display: flex; align-items: flex-start; gap: 14px; margin-top: 14px; padding: 18px; }
+  .prompt p { flex: 1; font: 14px/1.6 'Geist Mono', monospace; color: #e4e4ff; }
   .drop { margin-top: 18px; padding: 46px 24px; text-align: center; border: 1px dashed rgba(158,158,255,.35); border-radius: 16px; background: rgba(142,100,255,.05); cursor: pointer; transition: background .2s, border-color .2s; }
   .drop.over, .drop:hover { background: rgba(142,100,255,.12); border-color: var(--violet); }
   .drop strong { display: block; font: 800 22px Figtree, sans-serif; color: #fff; margin: 10px 0 4px; }
@@ -188,6 +192,10 @@
     <h2>Récupère tes stats</h2>
     <div class="panel cmd"><code id="cmd"></code><button class="btn dark" id="copy">Copier</button></div>
     <p class="hint">macOS / Linux, Python 3.8+. Le script crée <span class="mono">token-wrapped.json</span> dans le dossier courant. Sur Windows : <a href="collect.py" download>télécharge collect.py</a> puis <span class="mono">python collect.py</span>. Tu peux <a href="collect.py" target="_blank">lire le script</a> avant.</p>
+
+    <div class="or"><span>ou</span></div>
+    <p class="hint" style="margin-top:0">Pas à l'aise avec le terminal ? Colle ce prompt dans ton agent (Claude Code, Codex, Gemini CLI…). Il lit le script, le lance et te donne le fichier.</p>
+    <div class="panel prompt"><p id="prompt"></p><button class="btn dark" id="copy2">Copier le prompt</button></div>
 
     <div class="label" style="margin-top:56px">Étape 2</div>
     <h2>Dépose ton fichier</h2>
