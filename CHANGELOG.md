@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.0 (2026-12-03)
+
+### Changements majeurs
+
+- **brand** : le projet s'appelle désormais **AI Wrapped** : « ton Wrapped Spotify, mais pour tes agents IA »
+- **site** : nouvelle adresse `aiwrapped.8yz.eu`, l'ancienne redirige en 301
+- **collector** : le fichier produit s'appelle `ai-wrapped.json` (les anciens `token-wrapped.json` restent acceptés)
+
+### Documentation
+
+- README, image de partage et aperçus des stories mis à jour
+
 ## 2.4.0 (2026-12-03)
 
 ### Fonctionnalités
