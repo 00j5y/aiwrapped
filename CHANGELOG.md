@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **site** : prompt à coller dans son agent pour lancer le collecteur sans terminal
+
+### Corrections
+
+- **site** : la zone de dépôt s'affiche correctement
+
 ## 1.0.0 (2026-12-03)
 
 ### Fonctionnalités

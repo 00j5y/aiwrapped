@@ -14,6 +14,15 @@ $('copy').onclick = async () => {
   setTimeout(() => ($('copy').textContent = 'Copier'), 1500);
 };
 
+// prompt pour faire lancer le script par l'agent de l'utilisateur
+const prompt = `Lis le script ${location.origin}/collect.py : il compte uniquement les tokens dans les logs locaux de mes agents IA, sans lire mes prompts. S'il te paraît sûr, télécharge-le et lance-le avec python3 depuis mon dossier personnel, puis donne-moi le chemin complet du fichier token-wrapped.json qu'il a créé.`;
+$('prompt').textContent = prompt;
+$('copy2').onclick = async () => {
+  await navigator.clipboard.writeText(prompt);
+  $('copy2').textContent = 'Copié ✓';
+  setTimeout(() => ($('copy2').textContent = 'Copier le prompt'), 1500);
+};
+
 // effet "texte chiffré" façon Evervault : les caractères se brouillent puis se figent
 const CHARS = 'ABCDEF0123456789';
 const TAGS = ['claude-opus', 'gpt-sol', 'gemini-pro', 'cache_read', 'output', 'sous-agent'];
