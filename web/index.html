@@ -4,9 +4,45 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#08090a" />
     <title>Token Wrapped : ton année en tokens</title>
-    <meta name="description" content="Le récap annuel de tes agents IA : Claude Code, Codex, Gemini CLI, OpenCode, Hermes, Cline. 100 % local, gratuit." />
+    <meta name="description" content="Le récap annuel de tes agents IA (Claude Code, Codex, Gemini CLI, OpenCode…) en 6 stories à partager. 100 % local, gratuit, sans compte." />
+
+    <!-- une URL par langue (le site choisit la langue côté navigateur, ?lang= la force) -->
+    <link rel="alternate" hreflang="fr" href="https://tokenwrapped.8yz.eu/?lang=fr" />
+    <link rel="alternate" hreflang="en" href="https://tokenwrapped.8yz.eu/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://tokenwrapped.8yz.eu/" />
+
+    <!-- aperçu de lien (Open Graph, X, Discord, Slack…) : ces robots n'exécutent pas le JS -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Token Wrapped" />
+    <meta property="og:url" content="https://tokenwrapped.8yz.eu/" />
+    <meta property="og:title" content="Token Wrapped : ton année en tokens" />
+    <meta property="og:description" content="Le récap annuel de tes agents IA en 6 stories à partager. 100 % local, gratuit, sans compte. Your AI agents' year, Wrapped." />
+    <meta property="og:image" content="https://tokenwrapped.8yz.eu/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Token Wrapped : stories colorées du récap annuel des agents IA" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Token Wrapped",
+        "url": "https://tokenwrapped.8yz.eu/",
+        "description": "Le récap annuel de tes agents IA (Claude Code, Codex, Gemini CLI, OpenCode…) en 6 stories à partager. The yearly recap of your AI coding agents.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Linux, Windows",
+        "inLanguage": ["fr", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "license": "https://opensource.org/licenses/MIT"
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
