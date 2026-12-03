@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+/* Archivo avec l axe de largeur, pour la typo « expanded » des stories */
+@import "@fontsource-variable/archivo/wdth.css";
 
 /* Tokens de la DA, relevés sur linear.app */
 @theme {

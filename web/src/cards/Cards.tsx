@@ -1,80 +1,81 @@
-// Les 6 stories 1080x1920, en DA Linear : fond quasi noir, halo pastel, filets fins, labels mono
+// Les 6 stories 1080x1920 dans l'esprit d'un Wrapped musical : dégradé liquide en haut,
+// fond sombre granuleux, une couleur d'accent par carte et une typo très large.
 import type { CSSProperties, ReactNode } from 'react';
 import type { Share, Stats } from '../lib/stats';
-import { big, money, MONTHS_LONG, nb, pct, short, shortDate } from '../lib/format';
-import { cacheLine, closing, costLine, genres, monthLine, outputCompare, totalCompare } from '../lib/persona';
+import { big, money, MONTHS_LONG, pct, short, shortDate } from '../lib/format';
+import { cacheLine, costLine, genres, monthLine, outputCompare, totalCompare } from '../lib/persona';
+import { blob, GRAIN, PALETTES, rng } from '../lib/art';
 import { LogoMark } from '../components/Logo';
 import { Rich } from '../components/Rich';
 
-// accents pastel repris de la landing Linear
-const ACCENTS = ['#8fa6ff', '#f7bf8b', '#e4f222', '#f79ce0', '#83dcdc', '#ffdf9f'];
-const SITE = 'tokenwrapped.8yz.eu';
+const W = 1080, H = 1920;
+const SITE = 'TOKENWRAPPED.8YZ.EU';
+const BG = '#1a1a1a';
+// Archivo à 125 % de largeur : l'équivalent d'une « Expanded Black »
+const WIDE: CSSProperties = { fontFamily: "'Archivo Variable', sans-serif", fontStretch: '125%' };
+const BODY: CSSProperties = { fontFamily: "'Archivo Variable', sans-serif", fontStretch: '100%' };
 
-const gradientText: CSSProperties = {
-  backgroundImage: 'linear-gradient(180deg, #ffffff 20%, #8a8f98 120%)',
-  WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-};
-
-function Frame({ i, s, title, children }: { i: number; s: Stats; title: string; children: ReactNode }) {
-  const c = ACCENTS[i];
+function Frame({ i, s, children }: { i: number; s: Stats; children: ReactNode }) {
+  const pal = PALETTES[(i + s.seed) % PALETTES.length];
+  const rand = rng(s.seed + i * 7);
+  const cx = Math.round(300 + rand() * 480);
+  const bg = blob({ w: W, h: H, seed: s.seed + i, colors: pal.rings, cx, cy: -120 - Math.round(rand() * 120), r: 1050 });
   return (
     <section
-      className="tw-card relative overflow-hidden bg-[#08090a] text-[#f7f8f8]"
-      style={{ width: 1080, height: 1920, fontFamily: "'Inter Variable', sans-serif", ['--c' as string]: c }}
+      className="tw-card relative overflow-hidden"
+      style={{ width: W, height: H, background: BG, color: pal.accent, ...BODY, ['--c' as string]: pal.accent }}
     >
-      {/* halo coloré en haut + grille fine façon Linear */}
-      <div className="absolute inset-x-0 top-0 h-[900px]" style={{ background: `radial-gradient(80% 60% at 50% 0%, ${c}38, transparent 70%)` }} />
-      <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '120px 120px', maskImage: 'linear-gradient(180deg, #000, transparent 55%)' }} />
-      <div className="absolute inset-x-[80px] top-[96px] flex items-center justify-between font-mono text-[26px] uppercase tracking-[0.08em] text-[#62666d]">
-        <span>Token Wrapped {s.year}</span>
-        <span>0{i + 1} / 06</span>
-      </div>
-      <div className="absolute inset-x-[80px] top-[240px] bottom-[220px] flex flex-col">
-        <div className="font-mono text-[28px] uppercase tracking-[0.08em]" style={{ color: c }}>{title}</div>
-        {children}
-      </div>
-      <div className="absolute inset-x-[80px] bottom-[90px] flex items-center justify-between border-t border-white/10 pt-[44px]">
-        <span className="flex items-center gap-[20px] text-[36px] font-semibold tracking-[-0.02em]">
-          <LogoMark className="size-[40px]" />Token Wrapped
+      <img src={bg} alt="" className="absolute inset-0 h-full w-full" />
+      {/* halo de la couleur d'accent dans les coins du bas */}
+      <div className="absolute inset-0" style={{ background: `radial-gradient(60% 30% at 0% 100%, ${pal.accent}26, transparent), radial-gradient(50% 25% at 100% 100%, ${pal.accent}1a, transparent)` }} />
+      <img src={GRAIN} alt="" className="absolute inset-0 h-full w-full opacity-[0.18] mix-blend-screen" />
+      <div className="relative h-full">{children}</div>
+      <footer className="absolute inset-x-[72px] bottom-[64px] flex items-center justify-between">
+        <span className="flex size-[104px] items-center justify-center rounded-full" style={{ background: pal.accent }}>
+          <LogoMark className="size-[54px] text-[#1a1a1a]" />
         </span>
-        <span className="font-mono text-[26px] text-[#62666d]">{SITE}</span>
-      </div>
+        <span className="text-[46px] font-[750] tracking-[-0.01em]" style={{ ...BODY, fontStretch: '108%' }}>{SITE}</span>
+      </footer>
     </section>
   );
 }
 
-const H = ({ children }: { children: ReactNode }) => (
-  <h2 className="mt-[28px] text-[76px] leading-[1.05] font-semibold tracking-[-0.03em]">{children}</h2>
+const Title = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
+  <h2 className={`text-center text-[68px] leading-[1.05] font-[850] tracking-[-0.02em] ${className}`} style={WIDE}>{children}</h2>
 );
-const Big = ({ children, size = 300 }: { children: ReactNode; size?: number }) => (
-  <div className="mt-[90px] leading-[0.9] font-semibold whitespace-nowrap" style={{ fontSize: size, letterSpacing: '-0.05em', ...gradientText }}>{children}</div>
+const Big = ({ children, size = 250 }: { children: ReactNode; size?: number }) => (
+  <div
+    className="text-center leading-none font-[900] tracking-[-0.03em] whitespace-nowrap"
+    style={{ ...WIDE, fontSize: size, textShadow: '0 0 90px color-mix(in srgb, var(--c) 55%, transparent)' }}
+  >
+    {children}
+  </div>
 );
 const P = ({ text, className = '' }: { text: string; className?: string }) => (
-  <p className={`text-[44px] leading-[1.35] tracking-[-0.015em] text-[#8a8f98] ${className}`}>
-    <Rich text={text} strong="font-semibold text-[#f7f8f8]" />
+  <p className={`text-center text-[44px] leading-[1.3] font-[450] ${className}`}>
+    <Rich text={text} strong="font-[800]" />
   </p>
 );
+const Label = ({ children }: { children: ReactNode }) => (
+  <div className="text-[36px] font-[450] opacity-90">{children}</div>
+);
 
-function Rows({ rows, sub }: { rows: Share[]; sub?: (r: Share) => string }) {
-  const max = rows[0]?.share || 1;
+function List({ rows }: { rows: Share[] }) {
   return (
-    <ol className="mt-[60px] border-t border-white/10">
+    <ol className="mx-[80px]">
       {rows.map((r, i) => (
-        <li key={r.name} className="border-b border-white/10 py-[20px]">
-          <div className="flex items-baseline gap-[36px]">
-            <span className="w-[50px] font-mono text-[32px] text-[#62666d]">{i + 1}</span>
-            <span className="flex-1 truncate text-[52px] font-semibold tracking-[-0.025em]">{r.name}</span>
-            <span className="font-mono text-[44px] text-[#f7f8f8]">{pct(r.share)}</span>
-          </div>
-          <div className="mt-[12px] ml-[86px] flex items-center gap-[24px]">
-            <div className="h-[6px] rounded-full" style={{ width: `${Math.max(1, (r.share / max) * 100) * 5.6}px`, background: 'var(--c)' }} />
-            {sub && <span className="text-[28px] whitespace-nowrap text-[#62666d]">{sub(r)}</span>}
-          </div>
+        <li key={r.name} className="flex items-baseline gap-[44px] border-t py-[38px] last:border-b" style={{ borderColor: 'color-mix(in srgb, var(--c) 45%, transparent)' }}>
+          <span className="w-[30px] text-[44px] font-[450]">{i + 1}</span>
+          <span className="min-w-0 flex-1 truncate text-[62px] leading-none font-[850] tracking-[-0.02em]" style={{ ...WIDE, fontStretch: '112%' }}>{r.name}</span>
+          <span className="text-[40px] font-[600] opacity-80">{pct(r.share)}</span>
         </li>
       ))}
     </ol>
   );
 }
+
+// taille du nom de genre pour que le mot le plus long tienne sur 920 px
+const genreSize = (name: string, max = 190) => Math.min(max, Math.floor(920 / (Math.max(...name.split(' ').map(w => w.length)) * 0.8)));
 
 export function WrappedCards({ s }: { s: Stats }) {
   const [n, unit] = big(s.total);
@@ -82,110 +83,135 @@ export function WrappedCards({ s }: { s: Stats }) {
   const out = outputCompare(s);
   const tc = totalCompare(s);
   const g = genres(s);
-  const [bye1, bye2] = closing(s);
   const max = Math.max(...s.months) || 1;
-  const period = `${shortDate(s.first)} → ${shortDate(s.last)}`;
+  const longOut = short(s.output).replace(' M', ' millions').replace(' Md', ' milliards');
+  const cover = PALETTES[(s.seed + 3) % PALETTES.length];
 
   return [
-    <Frame key={1} i={0} s={s} title="Total">
-      <H>Mon année<br />en tokens</H>
-      <Big>{n}</Big>
-      <div className="mt-[30px] text-[56px] font-semibold tracking-[-0.02em]">{unit}</div>
-      <P className="mt-[100px]" text={cacheLine(s)} />
-      {tc && <P className="mt-[36px]" text={tc} />}
-    </Frame>,
-
-    <Frame key={2} i={1} s={s} title="Coût">
-      <H>Mon année<br />avec les agents</H>
-      <Big size={s.cost >= 1000 ? 280 : 300}>{money(s.cost)}</Big>
-      <div className="mt-[30px] text-[52px] font-semibold tracking-[-0.02em]">de tokens au prix API</div>
-      <p className="mt-[100px] text-[50px] font-semibold tracking-[-0.02em]" style={{ color: 'var(--c)' }}>{cost.quip}</p>
-      {cost.eq && <P className="mt-[30px]" text={cost.eq} />}
-      <P className="mt-[30px]" text={`Mes agents m'ont écrit **${short(s.output).replace(' M', ' millions').replace(' Md', ' milliards')}** de tokens${out ? ` : ${out}` : ''}.`} />
-    </Frame>,
-
-    <Frame key={3} i={2} s={s} title="Mois par mois">
-      <H>Mon année,<br />mois par mois</H>
-      <div className="mt-[90px] flex h-[640px] items-end justify-between">
-        {s.months.map((v, i) => {
-          const top = i === s.recordMonth;
-          return (
-            <div key={i} className="flex h-full w-[64px] flex-col items-center justify-end">
-              {top && <span className="mb-[20px] font-mono text-[34px] whitespace-nowrap" style={{ color: 'var(--c)' }}>{short(v)}</span>}
-              <div
-                className="w-full rounded-[10px]"
-                style={{
-                  height: v ? Math.max(24, (v / max) * 560) : 12,
-                  background: top ? 'var(--c)' : v ? 'linear-gradient(180deg, #3a3d42, #1c1d20)' : '#ffffff10',
-                  boxShadow: top ? '0 0 60px color-mix(in srgb, var(--c) 45%, transparent)' : 'none',
-                }}
-              />
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-[24px] flex justify-between font-mono text-[30px] text-[#62666d]">
-        {'JFMAMJJASOND'.split('').map((l, i) => (
-          <span key={i} className="w-[64px] text-center" style={i === s.recordMonth ? { color: 'var(--c)' } : undefined}>{l}</span>
-        ))}
-      </div>
-      <P className="mt-[90px]" text={`**${MONTHS_LONG[s.recordMonth]}**, mon mois record : **${short(s.months[s.recordMonth]).replace(' Md', ' milliards').replace(' M', ' millions')}** de tokens en ${s.monthDays} jours actifs.`} />
-      <P className="mt-[30px]" text={monthLine(s)} />
-    </Frame>,
-
-    <Frame key={4} i={3} s={s} title={`Modèles · ${period}`}>
-      <H>Mes modèles<br />préférés</H>
-      <Rows rows={s.models} />
-      {s.famLine && <P className="mt-[70px]" text={`${s.famLine.label} : **${pct(s.famLine.share)}** de mes tokens.`} />}
-    </Frame>,
-
-    <Frame key={5} i={4} s={s} title={`Équipe · ${period}`}>
-      <H>Mon équipe<br />d'agents</H>
-      <Rows rows={s.tools} sub={r => `${nb(r.sessions ?? 0)} ${r.name.startsWith('Sous-agents') ? 'lancés' : 'sessions'}`} />
-      <div className="mt-auto grid grid-cols-3 border border-white/10">
-        {[
-          ['Jour record', shortDate(s.recordDay.date), `${short(s.recordDay.tokens)} tokens`],
-          ['Heure de pointe', `${s.peak.hour} h`, `${nb(s.peak.n)} réponses`],
-          ['Plus longue série', `${s.streak} j`, 'sans un jour off'],
-        ].map(([a, b, c], i) => (
-          <div key={a} className={`px-[32px] py-[24px] ${i ? 'border-l border-white/10' : ''}`}>
-            <div className="text-[26px] text-[#62666d]">{a}</div>
-            <div className="mt-[14px] text-[64px] font-semibold tracking-[-0.03em] whitespace-nowrap" style={{ color: 'var(--c)' }}>{b}</div>
-            <div className="mt-[6px] text-[26px] text-[#8a8f98]">{c}</div>
-          </div>
-        ))}
+    <Frame key={1} i={0} s={s}>
+      <div className="absolute inset-x-[80px] top-[640px] flex flex-col items-center">
+        <Title>Mon année en tokens</Title>
+        <div className="mt-[70px]"><Big size={300}>{n}</Big></div>
+        <div className="mt-[26px] text-[60px] font-[850]" style={WIDE}>{unit}</div>
+        <P className="mt-[90px]" text={cacheLine(s)} />
+        {tc && <P className="mt-[34px]" text={tc} />}
       </div>
     </Frame>,
 
-    <Frame key={6} i={5} s={s} title="Mon genre de l'année">
-      <div
-        className="mt-[150px] leading-[0.92] font-semibold"
-        style={{ fontSize: Math.min(210, Math.floor(1600 / Math.max(...g.name.split(' ').map(w => w.length)))), letterSpacing: '-0.05em', ...gradientText }}
-      >
-        {g.name.split(' ').map((w, i) => <div key={i}>{w}</div>)}
+    <Frame key={2} i={1} s={s}>
+      <div className="absolute inset-x-[80px] top-[620px] flex flex-col items-center">
+        <Title>Mon année en dollars</Title>
+        <div className="mt-[70px]"><Big size={s.cost >= 1000 ? 270 : 290}>{money(s.cost)}</Big></div>
+        <div className="mt-[26px] text-[44px] font-[600]">de tokens au prix API</div>
+        <p className="mt-[80px] text-center text-[54px] leading-[1.2] font-[850]" style={{ ...WIDE, fontStretch: '110%' }}>{cost.quip}</p>
+        {cost.eq && <P className="mt-[40px]" text={cost.eq} />}
+        <P className="mt-[30px]" text={`Mes agents m'ont écrit **${longOut}** de tokens${out ? ` : ${out}` : ''}.`} />
       </div>
-      <P className="mt-[70px]" text={g.text} />
-      {g.also.length > 0 && (
-        <div className="mt-[50px] flex flex-wrap items-center gap-[16px]">
-          <span className="font-mono text-[26px] uppercase tracking-[0.08em] text-[#62666d]">aussi</span>
-          {g.also.map(a => (
-            <span key={a} className="rounded-full border border-white/15 px-[26px] py-[10px] text-[30px] font-medium" style={{ color: 'var(--c)' }}>{a}</span>
+    </Frame>,
+
+    <Frame key={3} i={2} s={s}>
+      <div className="absolute inset-x-[80px] top-[590px] flex flex-col items-center">
+        <Title>Mois par mois</Title>
+        <div className="mt-[60px] flex h-[520px] w-full items-end justify-between">
+          {s.months.map((v, i) => {
+            const top = i === s.recordMonth;
+            return (
+              <div key={i} className="flex h-full w-[62px] flex-col items-center justify-end">
+                {top && <span className="mb-[18px] text-[36px] font-[850] whitespace-nowrap" style={WIDE}>{short(v)}</span>}
+                <div
+                  className="w-full rounded-[14px]"
+                  style={{
+                    height: v ? Math.max(26, (v / max) * 440) : 14,
+                    background: 'var(--c)',
+                    opacity: top ? 1 : v ? 0.32 : 0.12,
+                    boxShadow: top ? '0 0 70px color-mix(in srgb, var(--c) 60%, transparent)' : 'none',
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-[22px] flex w-full justify-between text-[30px] font-[800]" style={WIDE}>
+          {'JFMAMJJASOND'.split('').map((l, i) => (
+            <span key={i} className="w-[62px] text-center" style={{ opacity: i === s.recordMonth ? 1 : 0.5 }}>{l}</span>
           ))}
         </div>
-      )}
-      <div className="mt-auto grid grid-cols-3 border-t border-white/10">
+        <P className="mt-[60px]" text={`**${MONTHS_LONG[s.recordMonth]}**, mon mois record : **${short(s.months[s.recordMonth]).replace(' Md', ' milliards').replace(' M', ' millions')}** de tokens en ${s.monthDays} jours actifs.`} />
+        <P className="mt-[30px]" text={monthLine(s)} />
+      </div>
+    </Frame>,
+
+    <Frame key={4} i={3} s={s}>
+      <div className="absolute inset-x-0 top-[560px]">
+        <Title className="mb-[70px]">Mes modèles préférés</Title>
+        <List rows={s.models} />
+        {s.famLine && <P className="mx-[80px] mt-[56px]" text={`${s.famLine.label} : **${pct(s.famLine.share)}** de mes tokens.`} />}
+      </div>
+    </Frame>,
+
+    <Frame key={5} i={4} s={s}>
+      <div className="absolute inset-x-[80px] top-[590px] flex flex-col items-center">
+        <Title className="mb-[90px]">Mon genre de l'année</Title>
+        <div
+          className="text-center leading-[0.95] font-[900] tracking-[-0.03em]"
+          style={{ ...WIDE, fontSize: genreSize(g.name), textShadow: '0 0 80px color-mix(in srgb, var(--c) 50%, transparent)' }}
+        >
+          {g.name.split(' ').map((w, i) => <div key={i}>{w}</div>)}
+        </div>
+        <P className="mt-[50px]" text={g.text} />
+        {g.also.length > 0 && (
+          <div className="mt-[36px] flex flex-wrap items-center justify-center gap-[14px]">
+            <span className="text-[30px] font-[600] opacity-80">aussi</span>
+            {g.also.map(a => (
+              <span key={a} className="rounded-full border-2 px-[24px] py-[8px] text-[30px] font-[700]" style={{ borderColor: 'color-mix(in srgb, var(--c) 50%, transparent)' }}>{a}</span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="absolute inset-x-[80px] bottom-[230px] grid grid-cols-3 text-center">
         {[
-          [`${s.activeDays}`, 'jours actifs'],
-          [nb(s.sessions), 'sessions'],
-          [`${s.vendors || 1}`, s.vendors > 1 ? 'éditeurs de modèles' : 'éditeur de modèles'],
-        ].map(([v, l], i) => (
-          <div key={l} className={`pt-[44px] ${i ? 'pl-[36px]' : ''}`}>
-            <div className="text-[96px] leading-none font-semibold tracking-[-0.04em]" style={{ color: 'var(--c)' }}>{v}</div>
-            <div className="mt-[14px] text-[28px] text-[#8a8f98]">{l}</div>
+          ['Jour record', shortDate(s.recordDay.date)],
+          ['Heure de pointe', `${s.peak.hour} h`],
+          ['Série', `${s.streak} j`],
+        ].map(([l, v]) => (
+          <div key={l}>
+            <Label>{l}</Label>
+            <div className="mt-[10px] text-[58px] font-[900] whitespace-nowrap" style={WIDE}>{v}</div>
           </div>
         ))}
       </div>
-      <p className="mt-[80px] text-[48px] leading-[1.25] font-semibold tracking-[-0.02em]">{bye1}<br /><span className="text-[#8a8f98]">{bye2}</span></p>
+    </Frame>,
+
+    <Frame key={6} i={5} s={s}>
+      {/* « pochette » générée à partir des stats, comme une cover d'album */}
+      <div className="absolute top-[110px] left-1/2 size-[740px] -translate-x-1/2 overflow-hidden" style={{ background: '#111', boxShadow: '0 30px 80px rgb(0 0 0 / 0.5)' }}>
+        <img src={blob({ w: 740, h: 740, seed: s.seed + 99, colors: cover.rings, cx: 370, cy: 370, r: 620, fade: null })} alt="" className="absolute inset-0 size-full" />
+        <img src={GRAIN} alt="" className="absolute inset-0 size-full object-cover opacity-[0.15] mix-blend-screen" />
+        <div className="absolute bottom-[34px] left-[40px] text-[120px] leading-none font-[900] tracking-[-0.03em] text-white" style={{ ...WIDE, textShadow: '0 4px 40px rgb(0 0 0 / 0.35)' }}>{s.year}</div>
+        <LogoMark className="absolute top-[40px] right-[40px] size-[64px] text-white" />
+      </div>
+      <div className="absolute inset-x-[80px] top-[960px] grid grid-cols-2 gap-x-[50px]">
+        {[['Top modèles', s.models], ['Top agents', s.tools]].map(([label, rows]) => (
+          <div key={label as string}>
+            <Label>{label as string}</Label>
+            <ol className="mt-[22px] space-y-[14px]">
+              {(rows as Share[]).slice(0, 5).map((r, i) => (
+                <li key={r.name} className="flex gap-[18px] text-[42px] leading-[1.15] font-[750]">
+                  <span>{i + 1}</span><span className="min-w-0 truncate">{r.name}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+        <div className="mt-[70px]">
+          <Label>Tokens</Label>
+          <div className="mt-[16px] text-[72px] leading-none font-[900] tracking-[-0.03em] whitespace-nowrap" style={WIDE}>{short(s.total)}</div>
+        </div>
+        <div className="mt-[70px]">
+          <Label>Genre</Label>
+          <div className="mt-[16px] leading-[1.05] font-[900] tracking-[-0.03em]" style={{ ...WIDE, fontSize: Math.min(72, Math.floor(440 / (Math.max(...g.name.split(' ').map(w => w.length)) * 0.82))) }}>{g.name}</div>
+        </div>
+      </div>
     </Frame>,
   ];
 }
