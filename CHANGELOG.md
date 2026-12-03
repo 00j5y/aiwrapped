@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **seo** : une URL par langue (`?lang=fr`, `?lang=en`) avec `hreflang` et canonique
+- **seo** : balises Open Graph et X avec une image de partage, données structurées JSON-LD
+- **seo** : `robots.txt` et `sitemap.xml`
+
 ## 2.3.0 (2026-12-03)
 
 ### Fonctionnalités
