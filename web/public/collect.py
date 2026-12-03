@@ -9,12 +9,30 @@ Usage : python3 collect.py [--year 2026] [--out token-wrapped.json]
         (Windows : python collect.py)
 Fonctionne sur macOS, Linux et Windows, Python 3.9+, sans dépendance.
 """
-import argparse, glob, json, os, sqlite3, subprocess, sys
+import argparse, glob, json, locale, os, sqlite3, subprocess, sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
 HOME = Path.home()
+
+
+def _lang():
+    # langue du système : LANG / LC_* sous Unix, locale Windows (« French_France ») sinon
+    for k in ('LC_ALL', 'LC_MESSAGES', 'LANG'):
+        if os.environ.get(k):
+            return os.environ[k]
+    try:
+        return locale.getlocale()[0] or ''
+    except ValueError:
+        return ''
+
+
+FR = _lang().lower().startswith('fr')
+
+
+def t(fr, en):
+    return fr if FR else en
 
 
 class Agg:
@@ -312,15 +330,17 @@ def main():
     for name, fn in PROVIDERS:
         try:
             n = fn(agg)
-            print(f'  {name:20} {n:>6} fichiers lus' if n else f'  {name:20} non trouvé', file=sys.stderr)
+            print(f'  {name:20} {n:>6} ' + t('fichiers lus', 'files read') if n else f'  {name:20} ' + t('non trouvé', 'not found'), file=sys.stderr)
         except Exception as e:  # un provider cassé ne bloque pas les autres
-            print(f'  {name:20} erreur : {e}', file=sys.stderr)
+            print(f'  {name:20} ' + t('erreur', 'error') + f' : {e}', file=sys.stderr)
     data = agg.dump()
     total = sum(t['tokens'] for t in data['tools'].values())
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(data, f)
-    print(f'\n{total:,} tokens en {a.year}. Fichier écrit : {os.path.abspath(a.out)}'.replace(',', ' '), file=sys.stderr)
-    print('Dépose-le sur le site pour générer ton Wrapped.', file=sys.stderr)
+    out = os.path.abspath(a.out)
+    print(t(f'\n{total:,} tokens en {a.year}. Fichier écrit : {out}'.replace(',', ' '),
+            f'\n{total:,} tokens in {a.year}. File written: {out}'), file=sys.stderr)
+    print(t('Dépose-le sur le site pour générer ton Wrapped.', 'Drop it on the site to make your Wrapped.'), file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -69,6 +69,7 @@ class CollectTest(unittest.TestCase):
                                env=env, capture_output=True)
             self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
             self.assertNotIn(b'erreur', r.stderr)
+            self.assertNotIn(b'error', r.stderr)
             data = json.loads(out.read_text(encoding='utf-8'))
             tools = {k: v['tokens'] for k, v in data['tools'].items()}
             self.assertEqual(tools, {'Claude Code': 1130, 'Codex': 550, 'Gemini CLI': 225,
