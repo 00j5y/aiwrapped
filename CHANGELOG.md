@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **site** : version anglaise, choisie selon la langue du navigateur, avec un bouton FR / EN dans la nav
+- **cards** : stories et punchlines en anglais, nombres, dates et heures au format de la langue
+- **collector** : messages du terminal en anglais si la locale système n'est pas française
+
+### Corrections
+
+- **cards** : « 1,7 millionsd » affiché au-delà d'un milliard de tokens écrits
+
+### Documentation
+
+- licence MIT
+
 ## 2.2.0 (2026-12-03)
 
 ### Fonctionnalités
