@@ -1,31 +1,31 @@
 <p align="center">
-  <a href="https://tokenwrapped.8yz.eu">
-    <img src="./.github/readme/logo.png" width="80" height="80" alt="Logo Token Wrapped" />
+  <a href="https://aiwrapped.8yz.eu">
+    <img src="./.github/readme/logo.png" width="80" height="80" alt="Logo AI Wrapped" />
   </a>
 </p>
 
-<h1 align="center">Token Wrapped</h1>
+<h1 align="center">AI Wrapped</h1>
 
-<p align="center">Ton année en tokens, racontée comme un Wrapped.</p>
+<p align="center">Ton Wrapped Spotify, mais pour tes agents IA.</p>
 
 <p align="center">
-  <a href="https://tokenwrapped.8yz.eu"><strong>Générer mon Wrapped</strong></a> ·
-  <a href="https://tokenwrapped.8yz.eu/collect.py">Lire le script</a> ·
+  <a href="https://aiwrapped.8yz.eu"><strong>Générer mon Wrapped</strong></a> ·
+  <a href="https://aiwrapped.8yz.eu/collect.py">Lire le script</a> ·
   <a href="./CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/00j5y/tokenwrapped/releases">Releases</a>
+  <a href="https://github.com/00j5y/aiwrapped/releases">Releases</a>
 </p>
 
 <p align="center">
-  <a href="https://tokenwrapped.8yz.eu">
-    <img src="./.github/readme/hero.webp" width="100%" alt="Landing de Token Wrapped avec l'aperçu des stories dans une fenêtre d'app" />
+  <a href="https://aiwrapped.8yz.eu">
+    <img src="./.github/readme/hero.webp" width="100%" alt="Landing d'AI Wrapped avec l'aperçu des stories dans une fenêtre d'app" />
   </a>
 </p>
 
-Token Wrapped lit les compteurs de tokens laissés par tes agents IA sur ta machine et en fait 6 stories à partager : total, coût au prix API, mois par mois, modèles préférés, équipe d'agents et ton genre de l'année.
+AI Wrapped lit les compteurs de tokens laissés par tes agents IA sur ta machine et en fait 6 stories à partager : total, coût au prix API, mois par mois, modèles préférés, équipe d'agents et ton genre de l'année.
 
 Le site est en français et en anglais, selon la langue de ton navigateur.
 
-Il marche avec Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Hermes, Cline, Roo Code et Kilo Code, sous macOS, Linux et Windows. Si un de ces agents a tourné sur ton ordi, Token Wrapped sait le compter.
+Il marche avec Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Hermes, Cline, Roo Code et Kilo Code, sous macOS, Linux et Windows. Si un de ces agents a tourné sur ton ordi, AI Wrapped sait le compter.
 
 <p align="center">
   <img src="./.github/readme/stories.webp" width="100%" alt="Les 6 stories générées avec des données de démo" />
@@ -46,22 +46,22 @@ Il marche avec Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Hermes, Clin
 Sous macOS ou Linux :
 
 ```bash
-curl -fsSL https://tokenwrapped.8yz.eu/collect.py | python3 -
+curl -fsSL https://aiwrapped.8yz.eu/collect.py | python3 -
 ```
 
 Sous Windows, dans PowerShell :
 
 ```powershell
-irm https://tokenwrapped.8yz.eu/collect.py -OutFile collect.py; python collect.py
+irm https://aiwrapped.8yz.eu/collect.py -OutFile collect.py; python collect.py
 ```
 
-Python 3.9+ suffit, sans dépendance. Si `python` ouvre le Microsoft Store, lance `py collect.py`. Le script écrit `token-wrapped.json` dans le dossier courant.
+Python 3.9+ suffit, sans dépendance. Si `python` ouvre le Microsoft Store, lance `py collect.py`. Le script écrit `ai-wrapped.json` dans le dossier courant.
 
 Pas envie d'ouvrir un terminal ? Le site donne un prompt à coller dans ton agent : il lit le script, le lance et te donne le chemin du fichier.
 
 ### 2. Déposer
 
-Glisse `token-wrapped.json` sur [tokenwrapped.8yz.eu](https://tokenwrapped.8yz.eu). Le fichier ne quitte pas ton navigateur.
+Glisse `ai-wrapped.json` sur [aiwrapped.8yz.eu](https://aiwrapped.8yz.eu). Le fichier ne quitte pas ton navigateur.
 
 ### 3. Partager
 

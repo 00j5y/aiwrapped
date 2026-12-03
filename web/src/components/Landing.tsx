@@ -67,12 +67,12 @@ export function Hero() {
           {L('Mistral, DeepSeek, Qwen… 14 éditeurs de modèles reconnus →', 'Mistral, DeepSeek, Qwen… 14 model makers supported →')}
         </a>
         <h1 className="mt-8 max-w-[1000px] text-[48px] leading-[1.02] font-[590] tracking-[-0.03em] md:text-[72px]">
-          {L('Ton année en tokens,', 'Your year in tokens,')}<br />{L('racontée comme un Wrapped', 'told like a Wrapped')}
+          {L('Ton Wrapped Spotify,', 'Your Spotify Wrapped,')}<br />{L('mais pour tes agents IA', 'but for your AI agents')}
         </h1>
         <p className="mt-6 max-w-[560px] text-[17px] leading-relaxed text-muted md:text-lg">
           {L(
-            'Claude Code, Codex, Gemini CLI, OpenCode… Token Wrapped lit les logs de tes agents IA, sur ta machine, et en fait 6 stories à partager. macOS, Linux ou Windows : gratuit, sans compte, sans IA.',
-            'Claude Code, Codex, Gemini CLI, OpenCode… Token Wrapped reads your AI agents\' logs, on your machine, and turns them into 6 shareable stories. macOS, Linux or Windows: free, no account, no AI.',
+            'Ton année avec Claude Code, Codex, Gemini CLI, OpenCode… AI Wrapped lit les logs de tes agents IA, sur ta machine, et en fait 6 stories à partager. macOS, Linux ou Windows : gratuit, sans compte, sans IA.',
+            'Your year with Claude Code, Codex, Gemini CLI, OpenCode… AI Wrapped reads your AI agents\' logs, on your machine, and turns them into 6 shareable stories. macOS, Linux or Windows: free, no account, no AI.',
           )}
         </p>
         <div className="mt-10 flex items-center gap-2">
@@ -85,7 +85,7 @@ export function Hero() {
           <div className="overflow-hidden rounded-t-2xl border border-b-0 border-white/10 bg-panel shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_-30px_120px_-20px_rgb(143_166_255/0.15)]">
             <div className="flex h-11 items-center gap-2 border-b border-line px-4">
               {[0, 1, 2].map(i => <span key={i} className="size-3 rounded-full bg-white/10" />)}
-              <span className="mx-auto font-mono text-xs text-subtle">tokenwrapped.8yz.eu</span>
+              <span className="mx-auto font-mono text-xs text-subtle">aiwrapped.8yz.eu</span>
             </div>
             <div className="flex">
               <aside className="hidden w-[220px] shrink-0 border-r border-line p-3 text-[13px] md:block">
@@ -123,8 +123,8 @@ export function Statement() {
       <p className="max-w-[880px] text-[32px] leading-[1.2] font-[510] tracking-[-0.022em] md:text-[44px]">
         {L('Tes agents comptent chaque token.', 'Your agents count every token.')}{' '}
         <span className="text-muted">{L(
-          "Token Wrapped les additionne, les compare et en tire ton profil : modèles préférés, heures de pointe, coût au prix API et ton genre de l'année.",
-          'Token Wrapped adds them up, compares them and draws your profile: favorite models, peak hours, cost at API prices and your genre of the year.',
+          "AI Wrapped les additionne, les compare et en tire ton profil : modèles préférés, heures de pointe, coût au prix API et ton genre de l'année.",
+          'AI Wrapped adds them up, compares them and draws your profile: favorite models, peak hours, cost at API prices and your genre of the year.',
         )}</span>
       </p>
     </Container>
@@ -304,9 +304,9 @@ export function Footer() {
   return (
     <footer className="border-t border-line">
       <Container className="flex flex-col gap-4 py-10 text-[13px] text-subtle sm:flex-row sm:items-center sm:justify-between">
-        <span className="flex items-center gap-2 text-muted"><LogoMark className="size-4" />Token Wrapped</span>
+        <span className="flex items-center gap-2 text-muted"><LogoMark className="size-4" />AI Wrapped</span>
         <span>{L('Projet libre et gratuit. Non affilié à Anthropic, OpenAI, Google ni Spotify.', 'Free and open project. Not affiliated with Anthropic, OpenAI, Google or Spotify.')}</span>
-        <a href="https://github.com/00j5y/tokenwrapped" className="transition hover:text-fg">GitHub</a>
+        <a href="https://github.com/00j5y/aiwrapped" className="transition hover:text-fg">GitHub</a>
       </Container>
     </footer>
   );

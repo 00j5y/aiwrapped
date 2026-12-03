@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tokenwrapped.8yz.eu/sitemap.xml
+Sitemap: https://aiwrapped.8yz.eu/sitemap.xml

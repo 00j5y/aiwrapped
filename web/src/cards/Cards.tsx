@@ -10,7 +10,7 @@ import { LogoMark } from '../components/Logo';
 import { Rich } from '../components/Rich';
 
 const W = 1080, H = 1920;
-const SITE = 'TOKENWRAPPED.8YZ.EU';
+const SITE = 'AIWRAPPED.8YZ.EU';
 const BG = '#1a1a1a';
 // Archivo à 125 % de largeur : l'équivalent d'une « Expanded Black »
 const WIDE: CSSProperties = { fontFamily: "'Archivo Variable', sans-serif", fontStretch: '125%' };
