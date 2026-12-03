@@ -44,9 +44,15 @@ function Step({ n, title, children }: { n: string; title: string; children: Reac
   );
 }
 
+// Safari (et tout navigateur iOS) dessine l'image intermédiaire de html-to-image avant d'avoir décodé
+// les images qu'elle contient : le premier rendu sort sans fonds colorés. Deux rendus à blanc les mettent en cache.
+const WEBKIT = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+
 async function exportPng(el: HTMLElement, name: string) {
   const { toPng } = await import('html-to-image');
-  const url = await toPng(el, { width: 1080, height: 1920, pixelRatio: 1, cacheBust: true });
+  const opts = { width: 1080, height: 1920, pixelRatio: 1, cacheBust: true };
+  if (WEBKIT) for (let k = 0; k < 2; k++) await toPng(el, opts);
+  const url = await toPng(el, opts);
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
 }
 
