@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **site** : front réécrit en React, TypeScript et Tailwind CSS, nouvelle DA inspirée de linear.app
+- **brand** : le projet s'appelle Token Wrapped, nouveau logo « Barres W »
+- **cards** : nouvelles stories sombres à halo pastel, genre de l'année avec chiffres clés
+- **collector** : ajoute Qwen Code
+- **stats** : reconnaît Mistral, DeepSeek, Qwen, Moonshot, xAI, Zhipu, MiniMax, Meta, Cohere, Perplexity et Amazon (435 modèles tarifés)
+- **site** : bouton pour essayer avec des données de démo
+
+### Build
+
+- **docker** : build multi-stage Node puis nginx, cache long sur les assets
+
+### BREAKING CHANGES
+
+- le dossier `site/` est remplacé par `web/` et `collect.py` est servi depuis `web/public/`
+
 ## 1.1.0 (2026-12-03)
 
 ### Fonctionnalités
