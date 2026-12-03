@@ -33,6 +33,7 @@ Il marche avec Claude Code, Codex, Gemini CLI, Antigravity, Qwen Code, OpenCode,
 
 ## Ce que tu obtiens
 
+- **Une story animée.** Ton année se rejoue en plein écran, carte par carte : chiffres qui défilent, barres qui poussent, et chaque carte s'ouvre depuis la vignette de la précédente. Tape pour avancer, maintiens pour mettre en pause.
 - **6 stories prêtes à poster.** Format 1080x1920, exportées en PNG en un clic depuis le navigateur.
 - **Un Wrapped vraiment à toi.** 10 genres (Night Shipper, Marathonien, Cache Wizard…) et des dizaines de comparaisons choisies selon tes chiffres : Wikipédia, kebabs, loyers, romans, journées de 8 h.
 - **Tous les modèles.** Anthropic, OpenAI, Google, Mistral, DeepSeek, Qwen, Moonshot, xAI, Zhipu, MiniMax, Meta, Cohere, Perplexity, Amazon. Le coût est estimé au prix API public de 435 modèles.
@@ -65,7 +66,7 @@ Glisse `ai-wrapped.json` sur [aiwrapped.8yz.eu](https://aiwrapped.8yz.eu). Le fi
 
 ### 3. Partager
 
-Télécharge les 6 PNG et poste-les où tu veux.
+Regarde la story, puis télécharge les 6 PNG et poste-les où tu veux.
 
 ## Agents détectés
 
@@ -119,6 +120,7 @@ Build multi-stage (Node puis nginx), le site écoute sur le port 8080.
 - [`web/src/lib/persona.ts`](./web/src/lib/persona.ts) : genres, comparaisons et punchlines
 - [`web/src/lib/prices.ts`](./web/src/lib/prices.ts) : grille de prix API pour l'estimation du coût
 - [`web/src/cards/Cards.tsx`](./web/src/cards/Cards.tsx) : les 6 stories
+- [`web/src/components/Story.tsx`](./web/src/components/Story.tsx) : le lecteur animé (timeline par carte, transition « portail »)
 - [`web/src/components/`](./web/src/components) : landing et génération
 
 ## Licence

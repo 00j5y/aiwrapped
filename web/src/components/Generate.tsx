@@ -1,10 +1,11 @@
 // Section « Générer » : commande, prompt agent, dépôt du fichier, cartes et export PNG
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { computeStats, isWrappedFile, type Stats } from '../lib/stats';
 import { demoFile } from '../lib/demo';
 import { short } from '../lib/format';
 import { L } from '../lib/i18n';
-import { WrappedCards } from '../cards/Cards';
+import { storySlides, WrappedCards } from '../cards/Cards';
+import { Story } from './Story';
 import { Scaled } from './Scaled';
 
 const origin = typeof location !== 'undefined' ? location.origin : 'https://aiwrapped.8yz.eu';
@@ -55,7 +56,9 @@ export function Generate() {
   const [over, setOver] = useState(false);
   const [os, setOs] = useState<Os>(navigator.userAgent.includes('Windows') ? 'windows' : 'unix');
   const c = COMMANDS[os];
+  const [playing, setPlaying] = useState(false);
   const reel = useRef<HTMLDivElement>(null);
+  const slides = useMemo(() => (stats ? storySlides(stats) : []), [stats]);
 
   async function load(file?: File) {
     setError('');
@@ -70,6 +73,7 @@ export function Generate() {
   }
   function show(s: Stats) {
     setStats(s);
+    setPlaying(true); // comme sur git-wrapped : la story se lance dès que le fichier est lu
     setTimeout(() => reel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
   const cards = stats ? WrappedCards({ s: stats }) : [];
@@ -155,9 +159,12 @@ export function Generate() {
           ) : (
             <div ref={reel} className="scroll-mt-24">
               <div className="flex flex-wrap items-center gap-3">
+                <button onClick={() => setPlaying(true)} className="h-9 rounded-full bg-lime px-4 text-sm font-medium text-bg transition hover:brightness-110">
+                  {L('▶ Lancer la story', '▶ Play the story')}
+                </button>
                 <button
                   onClick={async () => { for (const [i, el] of cardEls().entries()) await exportPng(el, `ai-wrapped-${stats.year}-${i + 1}.png`); }}
-                  className="h-9 rounded-full bg-[#e5e5e6] px-4 text-sm font-medium text-bg transition hover:bg-white"
+                  className="h-9 rounded-full border border-line px-4 text-sm text-fg transition hover:bg-white/[0.04]"
                 >
                   {L('Tout télécharger (6 PNG)', 'Download all (6 PNGs)')}
                 </button>
@@ -180,6 +187,9 @@ export function Generate() {
           )}
         </Step>
       </div>
+      {stats && playing && (
+        <Story slides={slides} onClose={() => setPlaying(false)} onDownload={i => exportPng(cardEls()[i], `ai-wrapped-${stats.year}-${i + 1}.png`)} />
+      )}
     </section>
   );
 }

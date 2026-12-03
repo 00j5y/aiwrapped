@@ -1,7 +1,7 @@
 // Formatage des nombres, dates et heures dans la langue du site
 import { L } from './i18n';
 
-const LOCALE = L('fr-FR', 'en-US');
+export const LOCALE = L('fr-FR', 'en-US');
 export const nb = (n: number) => Math.round(n).toLocaleString(LOCALE).replace(/ /g, ' ');
 export const dec = (n: number, d = 1) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
 export const pct = (s: number) => (s > 0 && s < 0.01 ? '< 1' : Math.round(s * 100)) + L(' %', '%');
