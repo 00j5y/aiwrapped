@@ -9,7 +9,7 @@ Usage : python3 collect.py [--year 2026] [--out ai-wrapped.json]
         (Windows : python collect.py)
 Fonctionne sur macOS, Linux et Windows, Python 3.9+, sans dépendance.
 """
-import argparse, glob, json, locale, os, sqlite3, subprocess, sys
+import argparse, glob, json, locale, os, re, sqlite3, subprocess, sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -256,6 +256,83 @@ def qwen(agg):
     return gemini(agg, '.qwen', 'Qwen Code')
 
 
+# ---------- Antigravity (app, IDE et CLI) ----------
+# Chaque conversation est une base SQLite ; la table gen_metadata a une ligne par réponse du modèle,
+# encodée en protobuf (format non documenté, hérité de Windsurf). Seuls ces champs sont lus :
+#   1.19 modèle, 1.9.4.1 horodatage (secondes), 1.4 usage : 2 entrée, 3 sortie (raisonnement compris),
+#   4 écriture cache, 5 lecture cache, 11 id de réponse. Aucun texte de conversation n'est décodé.
+def pb(buf):
+    """Champs de premier niveau d'un message protobuf : [(numéro, entier ou octets)]."""
+    out, i = [], 0
+    while i < len(buf):
+        key, i = _varint(buf, i)
+        wt = key & 7
+        if wt == 0:
+            v, i = _varint(buf, i)
+        elif wt == 2:
+            n, i = _varint(buf, i)
+            v, i = buf[i:i + n], i + n
+        elif wt in (1, 5):
+            v, i = None, i + (8 if wt == 1 else 4)
+        else:
+            raise ValueError('protobuf inattendu')
+        out.append((key >> 3, v))
+    return out
+
+
+def _varint(buf, i):
+    r = s = 0
+    while True:
+        b = buf[i]
+        i += 1
+        r |= (b & 0x7f) << s
+        s += 7
+        if b < 0x80:
+            return r, i
+
+
+def _pb_get(buf, *path):
+    """Suit un chemin de champs (1, 4, 2...) ; None si absent."""
+    for f in path:
+        if not isinstance(buf, bytes):
+            return None
+        buf = next((v for n, v in pb(buf) if n == f), None)
+    return buf
+
+
+def antigravity(agg):
+    files = glob.glob(str(HOME / '.gemini' / 'antigravity*' / 'conversations' / '*.db'))
+    for path in files:
+        sid = Path(path).stem
+        try:
+            # immutable : la base peut être ouverte par Antigravity (mode WAL), on lit l'instantané sur disque
+            db = sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro&immutable=1', uri=True)
+            rows = db.execute('select idx, data from gen_metadata order by idx').fetchall()
+            steps = sorted(v for (m,) in db.execute('select metadata from steps where metadata is not null')
+                           for v in [_pb_get(m, 1, 1)] if isinstance(v, int))
+            db.close()
+        except sqlite3.Error:
+            continue
+        for k, (idx, data) in enumerate(rows):
+            try:
+                gen = _pb_get(data, 1)
+                usage = dict(pb(_pb_get(gen, 4) or b''))
+                sec = _pb_get(gen, 9, 4, 1)
+            except (ValueError, IndexError):
+                continue
+            # shortcut: les versions récentes ne datent plus chaque réponse ; on les répartit sur les
+            # étapes datées de la conversation (quelques minutes). À revoir si un champ daté réapparaît.
+            if not isinstance(sec, int) and steps:
+                sec = steps[round(k * (len(steps) - 1) / max(len(rows) - 1, 1))]
+            model = _pb_get(gen, 19)
+            model = re.sub(r'-(a|n|low|medium|high|default)$', '', model.decode('utf-8', 'replace')) if model else None
+            rid = usage.get(11)
+            num = lambda f: usage.get(f) if isinstance(usage.get(f), int) else 0
+            agg.add('Antigravity', sid, model, parse_ts(sec), num(2), num(4), num(5), num(3),
+                    key='ag:%s' % (rid.hex() if isinstance(rid, bytes) else '%s:%s' % (sid, idx)))
+    return len(files)
+
+
 # ---------- OpenCode ----------
 def opencode(agg):
     base = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local' / 'share') / 'opencode'
@@ -315,7 +392,7 @@ def vscode_agents(agg):
     return n
 
 
-PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini), ('Qwen Code', qwen),
+PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini), ('Antigravity', antigravity), ('Qwen Code', qwen),
              ('OpenCode', opencode), ('Cline / Roo / Kilo', vscode_agents)]
 
 
