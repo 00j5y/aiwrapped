@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    image: tokenwrapped:latest
+    container_name: tokenwrapped
+    ports:
+      - "8080:80"
+    restart: unless-stopped
