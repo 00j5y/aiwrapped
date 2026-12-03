@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **collector** : compte les tokens d'Antigravity (app, IDE et CLI), conversations récentes uniquement (les anciennes sont chiffrées)
+
+### Corrections
+
+- **stats** : prix trouvé pour les modèles sans suffixe `-preview` ou `-latest` (Gemini 3 Flash, Gemini 3.1 Pro…)
+
 ## 3.0.0 (2026-12-03)
 
 ### Changements majeurs
