@@ -23,6 +23,8 @@
 
 Token Wrapped lit les compteurs de tokens laissés par tes agents IA sur ta machine et en fait 6 stories à partager : total, coût au prix API, mois par mois, modèles préférés, équipe d'agents et ton genre de l'année.
 
+Le site est en français et en anglais, selon la langue de ton navigateur.
+
 Il marche avec Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Hermes, Cline, Roo Code et Kilo Code, sous macOS, Linux et Windows. Si un de ces agents a tourné sur ton ordi, Token Wrapped sait le compter.
 
 <p align="center">
@@ -117,6 +119,10 @@ Build multi-stage (Node puis nginx), le site écoute sur le port 8080.
 - [`web/src/lib/prices.ts`](./web/src/lib/prices.ts) : grille de prix API pour l'estimation du coût
 - [`web/src/cards/Cards.tsx`](./web/src/cards/Cards.tsx) : les 6 stories
 - [`web/src/components/`](./web/src/components) : landing et génération
+
+## Licence
+
+[MIT](./LICENSE) : tu peux réutiliser, modifier et redistribuer le code, y compris commercialement, en gardant la mention de licence.
 
 ## Mentions
 
