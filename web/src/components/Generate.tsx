@@ -7,7 +7,7 @@ import { L } from '../lib/i18n';
 import { WrappedCards } from '../cards/Cards';
 import { Scaled } from './Scaled';
 
-const origin = typeof location !== 'undefined' ? location.origin : 'https://tokenwrapped.8yz.eu';
+const origin = typeof location !== 'undefined' ? location.origin : 'https://aiwrapped.8yz.eu';
 // une commande par OS : PowerShell n'a pas de pipe fiable vers python, on passe par un fichier
 const COMMANDS = {
   unix: { label: 'macOS / Linux', prompt: '$', cmd: `curl -fsSL ${origin}/collect.py | python3 -` },
@@ -15,8 +15,8 @@ const COMMANDS = {
 };
 type Os = keyof typeof COMMANDS;
 const PROMPT = L(
-  `Lis le script ${origin}/collect.py : il compte uniquement les tokens dans les logs locaux de mes agents IA, sans lire mes prompts. S'il te paraît sûr, télécharge-le et lance-le avec Python (python3 sur macOS et Linux, python sur Windows) depuis mon dossier personnel, puis donne-moi le chemin complet du fichier token-wrapped.json qu'il a créé.`,
-  `Read the script ${origin}/collect.py: it only counts tokens in my AI agents' local logs, without reading my prompts. If it looks safe, download it and run it with Python (python3 on macOS and Linux, python on Windows) from my home folder, then give me the full path of the token-wrapped.json file it created.`,
+  `Lis le script ${origin}/collect.py : il compte uniquement les tokens dans les logs locaux de mes agents IA, sans lire mes prompts. S'il te paraît sûr, télécharge-le et lance-le avec Python (python3 sur macOS et Linux, python sur Windows) depuis mon dossier personnel, puis donne-moi le chemin complet du fichier ai-wrapped.json qu'il a créé.`,
+  `Read the script ${origin}/collect.py: it only counts tokens in my AI agents' local logs, without reading my prompts. If it looks safe, download it and run it with Python (python3 on macOS and Linux, python on Windows) from my home folder, then give me the full path of the ai-wrapped.json file it created.`,
 );
 
 function Copy({ text, label = L('Copier', 'Copy') }: { text: string; label?: string }) {
@@ -112,7 +112,7 @@ export function Generate() {
                 <>In PowerShell, Python 3.9+ (<span className="font-mono text-fg">py collect.py</span> if <span className="font-mono text-fg">python</span> opens the Microsoft Store).{' '}</>,
               )
               : L(<>Dans un terminal, Python 3.9+.{' '}</>, <>In a terminal, Python 3.9+.{' '}</>)}
-            {L(<>Crée <span className="font-mono text-fg">token-wrapped.json</span> dans le dossier courant.</>, <>Writes <span className="font-mono text-fg">token-wrapped.json</span> to the current folder.</>)}
+            {L(<>Crée <span className="font-mono text-fg">ai-wrapped.json</span> dans le dossier courant.</>, <>Writes <span className="font-mono text-fg">ai-wrapped.json</span> to the current folder.</>)}
             {' '}<a className="text-fg underline decoration-line underline-offset-4" href="/collect.py" target="_blank">{L('Lire le script', 'Read the script')}</a>.
           </p>
           <div className="my-6 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
@@ -131,7 +131,7 @@ export function Generate() {
             onDrop={e => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); }}
             className={`flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-6 py-14 text-center transition ${over ? 'border-lavender bg-lavender/[0.06]' : 'border-white/15 bg-panel hover:border-white/25'}`}
           >
-            <span className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">token-wrapped.json</span>
+            <span className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted">ai-wrapped.json</span>
             <span className="mt-4 text-lg font-medium">{L('Glisse le fichier ici', 'Drop the file here')}</span>
             <span className="mt-1 text-sm text-muted">{L('ou clique pour le choisir. Il ne quitte pas ton navigateur.', 'or click to pick it. It never leaves your browser.')}</span>
             <input type="file" accept=".json,application/json" hidden onChange={e => load(e.target.files?.[0])} />
@@ -156,7 +156,7 @@ export function Generate() {
             <div ref={reel} className="scroll-mt-24">
               <div className="flex flex-wrap items-center gap-3">
                 <button
-                  onClick={async () => { for (const [i, el] of cardEls().entries()) await exportPng(el, `token-wrapped-${stats.year}-${i + 1}.png`); }}
+                  onClick={async () => { for (const [i, el] of cardEls().entries()) await exportPng(el, `ai-wrapped-${stats.year}-${i + 1}.png`); }}
                   className="h-9 rounded-full bg-[#e5e5e6] px-4 text-sm font-medium text-bg transition hover:bg-white"
                 >
                   {L('Tout télécharger (6 PNG)', 'Download all (6 PNGs)')}
@@ -168,7 +168,7 @@ export function Generate() {
                   <div key={i} className="shrink-0 snap-start">
                     <Scaled scale={0.3} className="rounded-xl border border-line">{card}</Scaled>
                     <button
-                      onClick={() => exportPng(cardEls()[i], `token-wrapped-${stats.year}-${i + 1}.png`)}
+                      onClick={() => exportPng(cardEls()[i], `ai-wrapped-${stats.year}-${i + 1}.png`)}
                       className="mt-3 h-8 w-full rounded-full border border-line text-[13px] text-muted transition hover:bg-white/[0.04] hover:text-fg"
                     >
                       {L('Télécharger la carte', 'Download card')} {i + 1}
