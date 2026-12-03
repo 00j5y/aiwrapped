@@ -1,5 +1,6 @@
 // Calcule les stats du Wrapped à partir du JSON produit par collect.py
 import { PRICES } from './prices';
+import { L } from './i18n';
 
 export interface ModelUsage { input: number; cache_write: number; cache_read: number; output: number }
 export interface WrappedFile {
@@ -61,6 +62,9 @@ const family = (id: string) => {
   return p[0] === 'claude' ? p[1] ?? 'claude' : p[0];
 };
 
+// collect.py nomme les agents en français (« Sous-agents Claude ») : traduit pour l'affichage
+const toolName = (n: string) => L(n, n.replace(/^Sous-agents (.+)$/, '$1 subagents'));
+
 export function isWrappedFile(d: unknown): d is WrappedFile {
   const f = d as WrappedFile;
   return !!f && f.version === 1 && typeof f.tools === 'object' && typeof f.models === 'object' && typeof f.days === 'object';
@@ -69,7 +73,7 @@ export function isWrappedFile(d: unknown): d is WrappedFile {
 export function computeStats(d: WrappedFile): Stats {
   const tools = Object.entries(d.tools).filter(([, t]) => t.tokens > 0).sort((a, b) => b[1].tokens - a[1].tokens);
   const total = tools.reduce((s, [, t]) => s + t.tokens, 0);
-  if (!total) throw new Error('Aucun token trouvé dans ce fichier.');
+  if (!total) throw new Error(L('Aucun token trouvé dans ce fichier.', 'No tokens found in this file.'));
 
   let cacheRead = 0, output = 0, cost = 0;
   const models: Share[] = [];
@@ -97,8 +101,8 @@ export function computeStats(d: WrappedFile): Stats {
   const topFam = Object.entries(fam).sort((a, b) => b[1].tokens - a[1].tokens)[0];
   const topVendor = Object.entries(vendor).sort((a, b) => b[1] - a[1])[0];
   const famLine = topFam && topFam[1].n > 1
-    ? { label: `${topFam[0].charAt(0).toUpperCase()}${topFam[0].slice(1)}, toutes versions confondues`, share: topFam[1].tokens / total }
-    : topVendor ? { label: `${topVendor[0]}, tous modèles confondus`, share: topVendor[1] / total } : null;
+    ? { label: `${topFam[0].charAt(0).toUpperCase()}${topFam[0].slice(1)}${L(', toutes versions confondues', ', all versions combined')}`, share: topFam[1].tokens / total }
+    : topVendor ? { label: `${topVendor[0]}${L(', tous modèles confondus', ', all models combined')}`, share: topVendor[1] / total } : null;
 
   // jours, mois, série
   const days = Object.entries(d.days).filter(([, v]) => v > 0).sort(([a], [b]) => a.localeCompare(b));
@@ -128,7 +132,7 @@ export function computeStats(d: WrappedFile): Stats {
     first: days[0][0], last: days[days.length - 1][0], activeDays: days.length,
     sessions: tools.reduce((s, [, t]) => s + t.sessions, 0),
     models: models.slice(0, 5), famLine,
-    tools: tools.slice(0, 5).map(([name, t]) => ({ name, tokens: t.tokens, share: t.tokens / total, sessions: t.sessions })),
+    tools: tools.slice(0, 5).map(([name, t]) => ({ name: toolName(name), tokens: t.tokens, share: t.tokens / total, sessions: t.sessions })),
     recordDay: { date: recordDay[0], tokens: recordDay[1] }, streak, months, recordMonth, monthDays,
     peak: { hour: rank[0], n: hours[rank[0]] }, night: share(22, 24) + share(0, 6),
     lateHour: { hour: lateHour, rank: rank.indexOf(lateHour) + 1 },
