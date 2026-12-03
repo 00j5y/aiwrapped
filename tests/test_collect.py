@@ -1,0 +1,81 @@
+"""Test de bout en bout de collect.py sur macOS, Linux et Windows.
+
+Crée un faux dossier personnel (avec espace et accent dans le nom) contenant un log
+par agent, lance le collecteur dessus et vérifie les totaux. Sans dépendance :
+python -m unittest discover tests
+"""
+import json, os, sqlite3, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'collect.py'
+TS = '2026-05-01T10:00:00.000Z'
+MS = 1777629600000  # 2026-05-01 10:00 UTC en millisecondes
+
+
+def write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content if isinstance(content, str) else json.dumps(content), encoding='utf-8')
+
+
+def fake_home(home):
+    # Claude Code : 100 + 20 + 1000 + 10 = 1130
+    write(home / '.claude' / 'projects' / 'p' / 's.jsonl', json.dumps({
+        'sessionId': 's1', 'timestamp': TS, 'requestId': 'q1',
+        'message': {'id': 'm1', 'model': 'claude-opus-5-5', 'usage': {
+            'input_tokens': 100, 'cache_creation_input_tokens': 20,
+            'cache_read_input_tokens': 1000, 'output_tokens': 10}}}) + '\n')
+    # Codex : input 500 (dont 300 en cache) + 50 en sortie = 550
+    write(home / '.codex' / 'sessions' / '2026' / '05' / '01' / 'rollout.jsonl', '\n'.join(json.dumps(x) for x in [
+        {'timestamp': TS, 'type': 'session_meta', 'payload': {'id': 'c1', 'source': 'cli'}},
+        {'timestamp': TS, 'type': 'turn_context', 'payload': {'model': 'gpt-6.1-sol'}},
+        {'timestamp': TS, 'type': 'token_usage_record', 'payload': {'response_id': 'r1', 'usage': {
+            'input_tokens': 500, 'cached_input_tokens': 300, 'output_tokens': 50}}},
+    ]) + '\n')
+    # Gemini CLI : 200 en entrée (dont 50 en cache) + 20 + 5 = 225
+    write(home / '.gemini' / 'tmp' / 'h' / 'chats' / 'session.json', {'sessionId': 'g1', 'messages': [
+        {'id': '1', 'model': 'gemini-3-pro', 'timestamp': TS,
+         'tokens': {'input': 200, 'output': 20, 'cached': 50, 'thoughts': 5}}]})
+    # OpenCode : 300 + 30 = 330
+    write(home / '.local' / 'share' / 'opencode' / 'storage' / 'message' / 'ses' / 'msg.json', {
+        'id': 'o1', 'role': 'assistant', 'sessionID': 'ses', 'modelID': 'deepseek-v4', 'time': {'created': MS},
+        'tokens': {'input': 300, 'output': 30, 'reasoning': 0, 'cache': {'read': 0, 'write': 0}}})
+    # Hermes (SQLite) : 400 + 40 = 440
+    db_path = home / '.hermes' / 'state.db'
+    db_path.parent.mkdir(parents=True)
+    db = sqlite3.connect(str(db_path))
+    db.execute('create table sessions (id, model, started_at, message_count, input_tokens, output_tokens, '
+               'cache_read_tokens, cache_write_tokens)')
+    db.execute('insert into sessions values (?,?,?,?,?,?,?,?)', ('h1', 'claude-sonnet-5-5', MS / 1000, 2, 400, 40, 0, 0))
+    db.commit(); db.close()
+    # Cline : 60 + 6 = 66, posé aux trois emplacements possibles (un seul est lu par OS)
+    ui = [{'say': 'api_req_started', 'ts': MS, 'text': json.dumps(
+        {'modelId': 'mistral-large', 'tokensIn': 60, 'tokensOut': 6, 'cacheReads': 0, 'cacheWrites': 0})}]
+    tail = Path('Code') / 'User' / 'globalStorage' / 'saoudrizwan.claude-dev' / 'tasks' / '1' / 'ui_messages.json'
+    for base in (home / 'Library' / 'Application Support', home / '.config', home / 'AppData' / 'Roaming'):
+        write(base / tail, ui)
+
+
+class CollectTest(unittest.TestCase):
+    def test_all_providers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / 'dossier perso é'
+            fake_home(home)
+            env = {k: v for k, v in os.environ.items()
+                   if not k.startswith('XDG_') and k not in ('CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'HERMES_HOME')}
+            # Path.home() lit HOME sous Unix et USERPROFILE sous Windows
+            env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home / 'AppData' / 'Roaming'))
+            out = Path(tmp) / 'out.json'
+            r = subprocess.run([sys.executable, str(SCRIPT), '--year', '2026', '--out', str(out)],
+                               env=env, capture_output=True)
+            self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+            self.assertNotIn(b'erreur', r.stderr)
+            data = json.loads(out.read_text(encoding='utf-8'))
+            tools = {k: v['tokens'] for k, v in data['tools'].items()}
+            self.assertEqual(tools, {'Claude Code': 1130, 'Codex': 550, 'Gemini CLI': 225,
+                                     'OpenCode': 330, 'Hermes': 440, 'Cline': 66})
+            self.assertEqual(sum(data['days'].values()), 2741)
+            self.assertEqual(data['models']['gpt-6.1-sol'], {'input': 200, 'cache_write': 0, 'cache_read': 300, 'output': 50})
+
+
+if __name__ == '__main__':
+    unittest.main()
