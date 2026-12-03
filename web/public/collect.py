@@ -201,8 +201,8 @@ def hermes(agg):
 
 
 # ---------- Gemini CLI ----------
-def gemini(agg):
-    files = glob.glob(str(HOME / '.gemini' / 'tmp' / '*' / 'chats' / '*.json'))
+def gemini(agg, folder='.gemini', tool='Gemini CLI'):
+    files = glob.glob(str(HOME / folder / 'tmp' / '*' / 'chats' / '*.json'))
     for path in files:
         try:
             d = json.load(open(path, encoding='utf-8'))
@@ -213,10 +213,15 @@ def gemini(agg):
             if not isinstance(t, dict):
                 continue
             cached = t.get('cached') or 0
-            agg.add('Gemini CLI', d.get('sessionId') or path, msg.get('model'), parse_ts(msg.get('timestamp')),
+            agg.add(tool, d.get('sessionId') or path, msg.get('model'), parse_ts(msg.get('timestamp')),
                     (t.get('input') or 0) - cached, 0, cached, (t.get('output') or 0) + (t.get('thoughts') or 0),
-                    key='g:%s|%s' % (d.get('sessionId'), msg.get('id')))
+                    key='%s:%s|%s' % (folder, d.get('sessionId'), msg.get('id')))
     return len(files)
+
+
+# ---------- Qwen Code (fork de Gemini CLI, même format) ----------
+def qwen(agg):
+    return gemini(agg, '.qwen', 'Qwen Code')
 
 
 # ---------- OpenCode ----------
@@ -278,7 +283,7 @@ def vscode_agents(agg):
     return n
 
 
-PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini),
+PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini), ('Qwen Code', qwen),
              ('OpenCode', opencode), ('Cline / Roo / Kilo', vscode_agents)]
 
 
