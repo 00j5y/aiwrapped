@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **cards** : stories refaites façon Wrapped coloré : dégradés liquides générés en SVG avec du grain, une couleur d'accent par carte, palette propre à chaque fichier
+- **cards** : titres et chiffres en Archivo Expanded, carte résumé avec une pochette 2026 générée
+
+### Documentation
+
+- aperçus du README régénérés avec les nouvelles stories
+
 ## 2.1.0 (2026-12-03)
 
 ### Fonctionnalités
