@@ -12,6 +12,27 @@ TS = '2026-05-01T10:00:00.000Z'
 MS = 1777629600000  # 2026-05-01 10:00 UTC en millisecondes
 
 
+def pb_varint(n):
+    out = b''
+    while True:
+        b, n = n & 0x7f, n >> 7
+        out += bytes([b | (0x80 if n else 0)])
+        if not n:
+            return out
+
+
+def pb(*fields):
+    """Encode un message protobuf : (numéro, int | bytes | str)."""
+    out = b''
+    for num, v in fields:
+        if isinstance(v, int):
+            out += pb_varint(num << 3) + pb_varint(v)
+        else:
+            v = v.encode() if isinstance(v, str) else v
+            out += pb_varint(num << 3 | 2) + pb_varint(len(v)) + v
+    return out
+
+
 def write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content if isinstance(content, str) else json.dumps(content), encoding='utf-8')
@@ -47,6 +68,18 @@ def fake_home(home):
                'cache_read_tokens, cache_write_tokens)')
     db.execute('insert into sessions values (?,?,?,?,?,?,?,?)', ('h1', 'claude-sonnet-5-5', MS / 1000, 2, 400, 40, 0, 0))
     db.commit(); db.close()
+    # Antigravity (SQLite + protobuf) : 700 + 300 en cache + 70 = 1070, puis 100 + 10 = 110 (daté par les étapes)
+    db_path = home / '.gemini' / 'antigravity-ide' / 'conversations' / 'conv1.db'
+    db_path.parent.mkdir(parents=True)
+    db = sqlite3.connect(str(db_path))
+    db.execute('create table gen_metadata (idx integer primary key, data blob, size integer)')
+    db.execute('create table steps (idx integer primary key, metadata blob)')
+    usage1 = pb((1, 1020), (2, 700), (3, 70), (5, 300), (9, 50), (10, 20), (11, 'r1'))
+    gen1 = pb((4, usage1), (9, pb((4, pb((1, MS // 1000), (2, 0))))), (19, 'gemini-3.8-flash-n'))
+    gen2 = pb((4, pb((2, 100), (3, 10), (11, 'r2'))), (19, 'gemini-3.8-flash-n'))
+    db.executemany('insert into gen_metadata values (?,?,0)', [(0, pb((1, gen1))), (1, pb((1, gen2)))])
+    db.executemany('insert into steps values (?,?)', [(0, pb((1, pb((1, MS // 1000))))), (1, pb((1, pb((1, MS // 1000 + 60)))))])
+    db.commit(); db.close()
     # Cline : 60 + 6 = 66, posé aux trois emplacements possibles (un seul est lu par OS)
     ui = [{'say': 'api_req_started', 'ts': MS, 'text': json.dumps(
         {'modelId': 'mistral-large', 'tokensIn': 60, 'tokensOut': 6, 'cacheReads': 0, 'cacheWrites': 0})}]
@@ -73,8 +106,9 @@ class CollectTest(unittest.TestCase):
             data = json.loads(out.read_text(encoding='utf-8'))
             tools = {k: v['tokens'] for k, v in data['tools'].items()}
             self.assertEqual(tools, {'Claude Code': 1130, 'Codex': 550, 'Gemini CLI': 225,
-                                     'OpenCode': 330, 'Hermes': 440, 'Cline': 66})
-            self.assertEqual(sum(data['days'].values()), 2741)
+                                     'OpenCode': 330, 'Hermes': 440, 'Cline': 66, 'Antigravity': 1180})
+            self.assertEqual(sum(data['days'].values()), 3921)
+            self.assertEqual(data['models']['gemini-3.8-flash'], {'input': 800, 'cache_write': 0, 'cache_read': 300, 'output': 80})
             self.assertEqual(data['models']['gpt-6.1-sol'], {'input': 200, 'cache_write': 0, 'cache_read': 300, 'output': 50})
 
 

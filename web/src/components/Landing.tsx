@@ -182,6 +182,7 @@ export function Features() {
 
 const AGENTS = [
   ['Claude Code', '~/.claude/projects'], ['Codex', '~/.codex/sessions'], ['Gemini CLI', '~/.gemini/tmp'],
+  ['Antigravity', '~/.gemini/antigravity'],
   ['Qwen Code', '~/.qwen/tmp'], ['OpenCode', '~/.local/share/opencode'], ['Hermes', '~/.hermes/state.db'],
   ['Cline · Roo · Kilo', 'VS Code globalStorage'],
 ];
