@@ -44,7 +44,7 @@ export function Nav() {
   );
 }
 
-const SIDEBAR = ['Total', 'Coût', 'Mois par mois', 'Modèles', 'Équipe', 'Genre'];
+const SIDEBAR = ['Total', 'Coût', 'Mois par mois', 'Modèles', 'Genre', 'Résumé'];
 
 export function Hero() {
   return (
