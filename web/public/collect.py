@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Token Wrapped : collecteur local.
+"""AI Wrapped : collecteur local.
 
-Lit les logs des agents IA installés sur cette machine et écrit token-wrapped.json :
+Lit les logs des agents IA installés sur cette machine et écrit ai-wrapped.json :
 uniquement des compteurs (tokens par modèle, par jour, par heure). Aucun prompt,
 aucun code, aucun chemin de projet ne sort de la machine.
 
-Usage : python3 collect.py [--year 2026] [--out token-wrapped.json]
+Usage : python3 collect.py [--year 2026] [--out ai-wrapped.json]
         (Windows : python collect.py)
 Fonctionne sur macOS, Linux et Windows, Python 3.9+, sans dépendance.
 """
@@ -320,9 +320,9 @@ PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes),
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Token Wrapped : collecteur local')
+    ap = argparse.ArgumentParser(description='AI Wrapped : collecteur local')
     ap.add_argument('--year', type=int, default=datetime.now().year)
-    ap.add_argument('--out', default='token-wrapped.json')
+    ap.add_argument('--out', default='ai-wrapped.json')
     a = ap.parse_args()
     if hasattr(sys.stderr, 'reconfigure'):
         sys.stderr.reconfigure(errors='replace')  # consoles Windows sans UTF-8

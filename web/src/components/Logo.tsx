@@ -12,7 +12,7 @@ export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-semibold tracking-tight text-[15px] ${className}`}>
       <LogoMark className="size-[18px]" />
-      Token Wrapped
+      AI Wrapped
     </span>
   );
 }
