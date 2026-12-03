@@ -2,7 +2,8 @@
 // fond sombre granuleux, une couleur d'accent par carte et une typo très large.
 import type { CSSProperties, ReactNode } from 'react';
 import type { Share, Stats } from '../lib/stats';
-import { big, money, MONTHS_LONG, pct, short, shortDate } from '../lib/format';
+import { big, hour, long, money, MONTHS_LONG, pct, short, shortDate } from '../lib/format';
+import { L } from '../lib/i18n';
 import { cacheLine, costLine, genres, monthLine, outputCompare, totalCompare } from '../lib/persona';
 import { blob, GRAIN, PALETTES, rng } from '../lib/art';
 import { LogoMark } from '../components/Logo';
@@ -84,13 +85,12 @@ export function WrappedCards({ s }: { s: Stats }) {
   const tc = totalCompare(s);
   const g = genres(s);
   const max = Math.max(...s.months) || 1;
-  const longOut = short(s.output).replace(' M', ' millions').replace(' Md', ' milliards');
   const cover = PALETTES[(s.seed + 3) % PALETTES.length];
 
   return [
     <Frame key={1} i={0} s={s}>
       <div className="absolute inset-x-[80px] top-[640px] flex flex-col items-center">
-        <Title>Mon année en tokens</Title>
+        <Title>{L('Mon année en tokens', 'My year in tokens')}</Title>
         <div className="mt-[70px]"><Big size={300}>{n}</Big></div>
         <div className="mt-[26px] text-[60px] font-[850]" style={WIDE}>{unit}</div>
         <P className="mt-[90px]" text={cacheLine(s)} />
@@ -100,18 +100,18 @@ export function WrappedCards({ s }: { s: Stats }) {
 
     <Frame key={2} i={1} s={s}>
       <div className="absolute inset-x-[80px] top-[620px] flex flex-col items-center">
-        <Title>Mon année en dollars</Title>
+        <Title>{L('Mon année en dollars', 'My year in dollars')}</Title>
         <div className="mt-[70px]"><Big size={s.cost >= 1000 ? 270 : 290}>{money(s.cost)}</Big></div>
-        <div className="mt-[26px] text-[44px] font-[600]">de tokens au prix API</div>
+        <div className="mt-[26px] text-[44px] font-[600]">{L('de tokens au prix API', 'in tokens at API prices')}</div>
         <p className="mt-[80px] text-center text-[54px] leading-[1.2] font-[850]" style={{ ...WIDE, fontStretch: '110%' }}>{cost.quip}</p>
         {cost.eq && <P className="mt-[40px]" text={cost.eq} />}
-        <P className="mt-[30px]" text={`Mes agents m'ont écrit **${longOut}** de tokens${out ? ` : ${out}` : ''}.`} />
+        <P className="mt-[30px]" text={L(`Mes agents m'ont écrit **${long(s.output)}** de tokens${out ? ` : ${out}` : ''}.`, `My agents wrote me **${long(s.output)}** tokens${out ? `: ${out}` : ''}.`)} />
       </div>
     </Frame>,
 
     <Frame key={3} i={2} s={s}>
       <div className="absolute inset-x-[80px] top-[590px] flex flex-col items-center">
-        <Title>Mois par mois</Title>
+        <Title>{L('Mois par mois', 'Month by month')}</Title>
         <div className="mt-[60px] flex h-[520px] w-full items-end justify-between">
           {s.months.map((v, i) => {
             const top = i === s.recordMonth;
@@ -136,22 +136,25 @@ export function WrappedCards({ s }: { s: Stats }) {
             <span key={i} className="w-[62px] text-center" style={{ opacity: i === s.recordMonth ? 1 : 0.5 }}>{l}</span>
           ))}
         </div>
-        <P className="mt-[60px]" text={`**${MONTHS_LONG[s.recordMonth]}**, mon mois record : **${short(s.months[s.recordMonth]).replace(' Md', ' milliards').replace(' M', ' millions')}** de tokens en ${s.monthDays} jours actifs.`} />
+        <P className="mt-[60px]" text={L(
+          `**${MONTHS_LONG[s.recordMonth]}**, mon mois record : **${long(s.months[s.recordMonth])}** de tokens en ${s.monthDays} jours actifs.`,
+          `**${MONTHS_LONG[s.recordMonth]}**, my record month: **${long(s.months[s.recordMonth])}** tokens in ${s.monthDays} active days.`,
+        )} />
         <P className="mt-[30px]" text={monthLine(s)} />
       </div>
     </Frame>,
 
     <Frame key={4} i={3} s={s}>
       <div className="absolute inset-x-0 top-[560px]">
-        <Title className="mb-[70px]">Mes modèles préférés</Title>
+        <Title className="mb-[70px]">{L('Mes modèles préférés', 'My favorite models')}</Title>
         <List rows={s.models} />
-        {s.famLine && <P className="mx-[80px] mt-[56px]" text={`${s.famLine.label} : **${pct(s.famLine.share)}** de mes tokens.`} />}
+        {s.famLine && <P className="mx-[80px] mt-[56px]" text={L(`${s.famLine.label} : **${pct(s.famLine.share)}** de mes tokens.`, `${s.famLine.label}: **${pct(s.famLine.share)}** of my tokens.`)} />}
       </div>
     </Frame>,
 
     <Frame key={5} i={4} s={s}>
       <div className="absolute inset-x-[80px] top-[590px] flex flex-col items-center">
-        <Title className="mb-[90px]">Mon genre de l'année</Title>
+        <Title className="mb-[90px]">{L("Mon genre de l'année", 'My genre of the year')}</Title>
         <div
           className="text-center leading-[0.95] font-[900] tracking-[-0.03em]"
           style={{ ...WIDE, fontSize: genreSize(g.name), textShadow: '0 0 80px color-mix(in srgb, var(--c) 50%, transparent)' }}
@@ -161,7 +164,7 @@ export function WrappedCards({ s }: { s: Stats }) {
         <P className="mt-[50px]" text={g.text} />
         {g.also.length > 0 && (
           <div className="mt-[36px] flex flex-wrap items-center justify-center gap-[14px]">
-            <span className="text-[30px] font-[600] opacity-80">aussi</span>
+            <span className="text-[30px] font-[600] opacity-80">{L('aussi', 'also')}</span>
             {g.also.map(a => (
               <span key={a} className="rounded-full border-2 px-[24px] py-[8px] text-[30px] font-[700]" style={{ borderColor: 'color-mix(in srgb, var(--c) 50%, transparent)' }}>{a}</span>
             ))}
@@ -170,9 +173,9 @@ export function WrappedCards({ s }: { s: Stats }) {
       </div>
       <div className="absolute inset-x-[80px] bottom-[230px] grid grid-cols-3 text-center">
         {[
-          ['Jour record', shortDate(s.recordDay.date)],
-          ['Heure de pointe', `${s.peak.hour} h`],
-          ['Série', `${s.streak} j`],
+          [L('Jour record', 'Top day'), shortDate(s.recordDay.date)],
+          [L('Heure de pointe', 'Peak hour'), hour(s.peak.hour)],
+          [L('Série', 'Streak'), L(`${s.streak} j`, `${s.streak} d`)],
         ].map(([l, v]) => (
           <div key={l}>
             <Label>{l}</Label>
@@ -191,7 +194,7 @@ export function WrappedCards({ s }: { s: Stats }) {
         <LogoMark className="absolute top-[40px] right-[40px] size-[64px] text-white" />
       </div>
       <div className="absolute inset-x-[80px] top-[960px] grid grid-cols-2 gap-x-[50px]">
-        {[['Top modèles', s.models], ['Top agents', s.tools]].map(([label, rows]) => (
+        {[[L('Top modèles', 'Top models'), s.models], ['Top agents', s.tools]].map(([label, rows]) => (
           <div key={label as string}>
             <Label>{label as string}</Label>
             <ol className="mt-[22px] space-y-[14px]">
