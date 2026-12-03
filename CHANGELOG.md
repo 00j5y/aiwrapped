@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.2.0 (2026-12-03)
+
+### Fonctionnalités
+
+- **story** : lecteur plein écran qui rejoue les cartes comme une story (inspiré de git-wrapped.com) : entrées animées carte par carte, chiffres qui défilent, barre de progression, pause en maintenant, tap, swipe et clavier
+- **story** : transition « portail » : la vignette de la carte suivante grandit jusqu'à couvrir l'écran, et l'écran se rétracte dans la précédente au retour
+
+### Corrections
+
+- **generate** : le bloc « Copier le prompt » ne déborde plus sur mobile
+
 ## 3.1.0 (2026-12-03)
 
 ### Fonctionnalités
