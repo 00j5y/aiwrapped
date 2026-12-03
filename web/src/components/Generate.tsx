@@ -119,7 +119,7 @@ export function Generate() {
             <span className="h-px flex-1 bg-line" />{L('ou demande à ton agent', 'or ask your agent')}<span className="h-px flex-1 bg-line" />
           </div>
           <div className="flex items-start gap-4 rounded-xl border border-line bg-panel p-4">
-            <p className="flex-1 font-mono text-[13px] leading-relaxed text-muted">{PROMPT}</p>
+            <p className="min-w-0 flex-1 font-mono [overflow-wrap:anywhere] text-[13px] leading-relaxed text-muted">{PROMPT}</p>
             <Copy text={PROMPT} label={L('Copier le prompt', 'Copy prompt')} />
           </div>
         </Step>
