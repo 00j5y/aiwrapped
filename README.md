@@ -1,47 +1,104 @@
-# Token Wrapped
+<p align="center">
+  <a href="https://tokenwrapped.8yz.eu">
+    <img src="./.github/readme/logo.png" width="80" height="80" alt="Logo Token Wrapped" />
+  </a>
+</p>
 
-Le récap annuel de tes agents IA, façon Wrapped : 6 stories 1080x1920 générées à partir de tes vrais logs.
-Gratuit, sans compte, sans IA : tout est calculé dans ton navigateur.
+<h1 align="center">Token Wrapped</h1>
 
-Site : https://tokenwrapped.8yz.eu
+<p align="center">Ton année en tokens, racontée comme un Wrapped.</p>
 
-## Comment ça marche
+<p align="center">
+  <a href="https://tokenwrapped.8yz.eu"><strong>Générer mon Wrapped</strong></a> ·
+  <a href="https://tokenwrapped.8yz.eu/collect.py">Lire le script</a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/00j5y/tokenwrapped/releases">Releases</a>
+</p>
 
-1. `collect.py` lit les logs des agents installés sur ta machine et écrit `token-wrapped.json`.
-   Le fichier ne contient que des compteurs (tokens par modèle, par jour, par heure) : aucun prompt, aucun code.
-2. Tu déposes ce fichier sur le site. Les stats, le genre et les comparaisons sont calculés dans le navigateur
-   à partir de modèles de phrases écrits à l'avance (aucun appel d'API).
-3. Tu télécharges les 6 cartes en PNG.
+<p align="center">
+  <a href="https://tokenwrapped.8yz.eu">
+    <img src="./.github/readme/hero.webp" width="100%" alt="Landing de Token Wrapped avec l'aperçu des stories dans une fenêtre d'app" />
+  </a>
+</p>
+
+Token Wrapped lit les compteurs de tokens laissés par tes agents IA sur ta machine et en fait 6 stories à partager : total, coût au prix API, mois par mois, modèles préférés, équipe d'agents et ton genre de l'année.
+
+Il marche avec Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Hermes, Cline, Roo Code et Kilo Code, sous macOS, Linux et Windows. Si un de ces agents a tourné sur ton ordi, Token Wrapped sait le compter.
+
+<p align="center">
+  <img src="./.github/readme/stories.webp" width="100%" alt="Les 6 stories générées avec des données de démo" />
+</p>
+
+## Ce que tu obtiens
+
+- **6 stories prêtes à poster.** Format 1080x1920, exportées en PNG en un clic depuis le navigateur.
+- **Un Wrapped vraiment à toi.** 10 genres (Night Shipper, Marathonien, Cache Wizard…) et des dizaines de comparaisons choisies selon tes chiffres : Wikipédia, kebabs, loyers, romans, journées de 8 h.
+- **Tous les modèles.** Anthropic, OpenAI, Google, Mistral, DeepSeek, Qwen, Moonshot, xAI, Zhipu, MiniMax, Meta, Cohere, Perplexity, Amazon. Le coût est estimé au prix API public de 435 modèles.
+- **100 % local.** Le script ne lit que les champs `usage` et les horodatages. Jamais tes prompts, ton code ni tes clés.
+- **Zéro serveur, zéro IA.** Les stats et les phrases sont calculées dans ton navigateur à partir de modèles écrits à l'avance. Aucun appel d'API, rien n'est envoyé.
+
+## Utilisation
+
+### 1. Collecter
+
+Sous macOS ou Linux :
 
 ```bash
 curl -fsSL https://tokenwrapped.8yz.eu/collect.py | python3 -
 ```
 
+Sous Windows, dans PowerShell :
+
+```powershell
+irm https://tokenwrapped.8yz.eu/collect.py -OutFile collect.py; python collect.py
+```
+
+Python 3.9+ suffit, sans dépendance. Si `python` ouvre le Microsoft Store, lance `py collect.py`. Le script écrit `token-wrapped.json` dans le dossier courant.
+
+Pas envie d'ouvrir un terminal ? Le site donne un prompt à coller dans ton agent : il lit le script, le lance et te donne le chemin du fichier.
+
+### 2. Déposer
+
+Glisse `token-wrapped.json` sur [tokenwrapped.8yz.eu](https://tokenwrapped.8yz.eu). Le fichier ne quitte pas ton navigateur.
+
+### 3. Partager
+
+Télécharge les 6 PNG et poste-les où tu veux.
+
 ## Agents détectés
 
-| Agent | Source |
-|-------|--------|
-| Claude Code (+ sous-agents) | `~/.claude/projects` |
-| Codex (+ sous-agents, review) | `~/.codex/sessions` (`.jsonl` et `.jsonl.zst`) |
-| Gemini CLI | `~/.gemini/tmp/*/chats` |
-| Qwen Code | `~/.qwen/tmp/*/chats` |
-| OpenCode | `~/.local/share/opencode` |
-| Hermes | `~/.hermes/state.db` |
-| Cline, Roo Code, Kilo Code | `globalStorage` de VS Code, Cursor, Windsurf |
+| Agent                       | Où sont lus les compteurs                                         |
+| --------------------------- | ----------------------------------------------------------------- |
+| Claude Code (+ sous-agents) | `~/.claude/projects`                                              |
+| Codex (+ sous-agents, review) | `~/.codex/sessions` (`.jsonl` et `.jsonl.zst`)                  |
+| Gemini CLI                  | `~/.gemini/tmp/*/chats`                                           |
+| Qwen Code                   | `~/.qwen/tmp/*/chats`                                             |
+| OpenCode                    | `~/.local/share/opencode`                                         |
+| Hermes                      | `~/.hermes/state.db`                                              |
+| Cline, Roo Code, Kilo Code  | `globalStorage` de VS Code, Cursor, Windsurf, VSCodium            |
 
-Éditeurs de modèles reconnus : Anthropic, OpenAI, Google, Mistral, DeepSeek, Qwen, Moonshot, xAI, Zhipu,
-MiniMax, Meta, Cohere, Perplexity, Amazon. Le coût est estimé au prix API public (435 modèles, source models.dev).
+Sous Windows, `~` correspond à `%USERPROFILE%` et les extensions VS Code sont lues dans `%APPDATA%`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME` et les variables `XDG_*` sont respectées.
 
-ChatGPT, claude.ai et Cursor (chat) ne gardent pas de compteurs de tokens en local.
+ChatGPT, claude.ai et le chat de Cursor ne gardent pas de compteur de tokens en local : ils ne peuvent pas être comptés.
 
-## Stack
+## « Attends, c'est quoi l'arnaque ? »
 
-React 19, TypeScript, Tailwind CSS 4, Vite. Export PNG avec `html-to-image`. Aucun backend : nginx sert le build statique.
+Il n'y en a pas. Pas de compte, pas de pub, pas de tracking, pas d'abonnement. Le site est un build statique servi par nginx : il n'a même pas de backend pour recevoir tes données.
+
+Le script est court et lisible : [lis-le](./web/public/collect.py) avant de le lancer, c'est fait pour.
 
 ## Développer
 
 ```bash
 cd web && npm install && npm run dev
+```
+
+Le serveur de dev écoute sur [localhost:5174](http://localhost:5174). Stack : React 19, TypeScript, Tailwind CSS 4 et Vite, export PNG avec `html-to-image`.
+
+Le collecteur a un test de bout en bout, lancé par la CI sous Linux, macOS et Windows :
+
+```bash
+python3 -m unittest discover tests
 ```
 
 ## Déployer
@@ -50,13 +107,17 @@ cd web && npm install && npm run dev
 docker compose up -d --build
 ```
 
-Build multi-stage (Node puis nginx). Le site écoute sur le port 8080.
+Build multi-stage (Node puis nginx), le site écoute sur le port 8080.
 
 ## Structure
 
-- `web/public/collect.py` : collecteur local (Python 3.8+, sans dépendance)
-- `web/src/lib/stats.ts` : calcul des stats à partir du JSON
-- `web/src/lib/persona.ts` : genres, comparaisons et punchlines personnalisés
-- `web/src/lib/prices.ts` : grille de prix API pour l'estimation du coût
-- `web/src/cards/Cards.tsx` : les 6 stories
-- `web/src/components/` : landing (DA inspirée de linear.app) et génération
+- [`web/public/collect.py`](./web/public/collect.py) : collecteur local
+- [`web/src/lib/stats.ts`](./web/src/lib/stats.ts) : calcul des stats à partir du JSON
+- [`web/src/lib/persona.ts`](./web/src/lib/persona.ts) : genres, comparaisons et punchlines
+- [`web/src/lib/prices.ts`](./web/src/lib/prices.ts) : grille de prix API pour l'estimation du coût
+- [`web/src/cards/Cards.tsx`](./web/src/cards/Cards.tsx) : les 6 stories
+- [`web/src/components/`](./web/src/components) : landing et génération
+
+## Mentions
+
+Projet indépendant, non affilié à Anthropic, OpenAI, Google ni Spotify. Les noms de modèles et d'agents appartiennent à leurs éditeurs.

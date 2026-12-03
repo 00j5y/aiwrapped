@@ -7,8 +7,13 @@ import { WrappedCards } from '../cards/Cards';
 import { Scaled } from './Scaled';
 
 const origin = typeof location !== 'undefined' ? location.origin : 'https://tokenwrapped.8yz.eu';
-const COMMAND = `curl -fsSL ${origin}/collect.py | python3 -`;
-const PROMPT = `Lis le script ${origin}/collect.py : il compte uniquement les tokens dans les logs locaux de mes agents IA, sans lire mes prompts. S'il te paraît sûr, télécharge-le et lance-le avec python3 depuis mon dossier personnel, puis donne-moi le chemin complet du fichier token-wrapped.json qu'il a créé.`;
+// une commande par OS : PowerShell n'a pas de pipe fiable vers python, on passe par un fichier
+const COMMANDS = {
+  unix: { label: 'macOS / Linux', prompt: '$', cmd: `curl -fsSL ${origin}/collect.py | python3 -` },
+  windows: { label: 'Windows', prompt: 'PS>', cmd: `irm ${origin}/collect.py -OutFile collect.py; python collect.py` },
+};
+type Os = keyof typeof COMMANDS;
+const PROMPT = `Lis le script ${origin}/collect.py : il compte uniquement les tokens dans les logs locaux de mes agents IA, sans lire mes prompts. S'il te paraît sûr, télécharge-le et lance-le avec Python (python3 sur macOS et Linux, python sur Windows) depuis mon dossier personnel, puis donne-moi le chemin complet du fichier token-wrapped.json qu'il a créé.`;
 
 function Copy({ text, label = 'Copier' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
@@ -44,6 +49,8 @@ export function Generate() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState('');
   const [over, setOver] = useState(false);
+  const [os, setOs] = useState<Os>(navigator.userAgent.includes('Windows') ? 'windows' : 'unix');
+  const c = COMMANDS[os];
   const reel = useRef<HTMLDivElement>(null);
 
   async function load(file?: File) {
@@ -75,15 +82,29 @@ export function Generate() {
 
       <div className="mt-14">
         <Step n="1.0" title="Collecter">
+          <div className="mb-3 inline-flex rounded-full border border-line p-0.5 text-[13px]">
+            {(Object.keys(COMMANDS) as Os[]).map(k => (
+              <button
+                key={k}
+                onClick={() => setOs(k)}
+                aria-pressed={os === k}
+                className={`h-7 rounded-full px-3 transition ${os === k ? 'bg-white/[0.08] text-fg' : 'text-muted hover:text-fg'}`}
+              >
+                {COMMANDS[k].label}
+              </button>
+            ))}
+          </div>
           <div className="flex items-center gap-3 rounded-xl border border-line bg-panel py-2.5 pr-2.5 pl-4">
             <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[13px] whitespace-nowrap text-fg">
-              <span className="text-lavender">$ </span>{COMMAND}
+              <span className="text-lavender">{c.prompt} </span>{c.cmd}
             </code>
-            <Copy text={COMMAND} />
+            <Copy text={c.cmd} />
           </div>
           <p className="mt-3 text-sm text-muted">
-            macOS / Linux, Python 3.8+. Crée <span className="font-mono text-fg">token-wrapped.json</span> dans le dossier courant.
-            Windows : <a className="text-fg underline decoration-line underline-offset-4" href="/collect.py" download>télécharge collect.py</a>.
+            {os === 'windows'
+              ? <>Dans PowerShell, Python 3.9+ (<span className="font-mono text-fg">py collect.py</span> si <span className="font-mono text-fg">python</span> ouvre le Microsoft Store).{' '}</>
+              : <>Dans un terminal, Python 3.9+.{' '}</>}
+            Crée <span className="font-mono text-fg">token-wrapped.json</span> dans le dossier courant.
             {' '}<a className="text-fg underline decoration-line underline-offset-4" href="/collect.py" target="_blank">Lire le script</a>.
           </p>
           <div className="my-6 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">

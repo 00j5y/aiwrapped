@@ -1,0 +1,29 @@
+# Vérifie que collect.py fonctionne sur les trois OS
+name: collect
+
+on:
+  push:
+    branches: [main, develop]
+    paths: ['web/public/collect.py', 'tests/**', '.github/workflows/collect.yml']
+  pull_request:
+    paths: ['web/public/collect.py', 'tests/**', '.github/workflows/collect.yml']
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.9', '3.13']
+        # Python 3.9 n'existe plus sur l'image Ubuntu 26.04 de GitHub
+        exclude:
+          - { os: ubuntu-latest, python: '3.9' }
+        include:
+          - { os: ubuntu-latest, python: '3.10' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover tests -v
