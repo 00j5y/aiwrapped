@@ -6,6 +6,8 @@ uniquement des compteurs (tokens par modèle, par jour, par heure). Aucun prompt
 aucun code, aucun chemin de projet ne sort de la machine.
 
 Usage : python3 collect.py [--year 2026] [--out token-wrapped.json]
+        (Windows : python collect.py)
+Fonctionne sur macOS, Linux et Windows, Python 3.8+, sans dépendance.
 """
 import argparse, glob, json, os, sqlite3, subprocess, sys
 from collections import Counter, defaultdict
@@ -74,6 +76,11 @@ def parse_ts(v):
         return None
 
 
+def open_ro(db_path):
+    """Ouvre une base SQLite en lecture seule (URI valide aussi pour C:\\... et les espaces)."""
+    return sqlite3.connect(db_path.resolve().as_uri() + '?mode=ro', uri=True)
+
+
 def read_lines(path):
     """Lit un .jsonl, ou un .jsonl.zst (zstd de Python 3.14, sinon binaire zstd)."""
     if path.endswith('.zst'):
@@ -82,10 +89,17 @@ def read_lines(path):
             with zstd.open(path, 'rb') as f:
                 return f.read().splitlines()
         except ImportError:
-            try:
-                return subprocess.run(['zstd', '-dc', path], capture_output=True, check=True).stdout.splitlines()
-            except (OSError, subprocess.CalledProcessError):
-                return []
+            pass
+        try:
+            import zstandard  # module pip, courant sous Windows où le binaire zstd est rare
+            with open(path, 'rb') as f:
+                return zstandard.ZstdDecompressor().stream_reader(f).read().splitlines()
+        except ImportError:
+            pass
+        try:
+            return subprocess.run(['zstd', '-dc', path], capture_output=True, check=True).stdout.splitlines()
+        except (OSError, subprocess.CalledProcessError):
+            return []
     with open(path, 'rb') as f:
         return f.read().splitlines()
 
@@ -181,7 +195,7 @@ def hermes(agg):
     db_path = Path(os.environ.get('HERMES_HOME', HOME / '.hermes')) / 'state.db'
     if not db_path.exists():
         return 0
-    db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+    db = open_ro(db_path)
     rows = db.execute('select id, model, started_at, message_count, input_tokens, output_tokens, '
                       'cache_read_tokens, cache_write_tokens from sessions').fetchall()
     per_model = defaultdict(list)
@@ -226,7 +240,7 @@ def qwen(agg):
 
 # ---------- OpenCode ----------
 def opencode(agg):
-    base = Path(os.environ.get('XDG_DATA_HOME', HOME / '.local' / 'share')) / 'opencode'
+    base = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local' / 'share') / 'opencode'
     msgs = []
     for path in glob.glob(str(base / 'storage' / 'message' / '*' / '*.json')):
         try:
@@ -236,7 +250,7 @@ def opencode(agg):
     db_path = base / 'opencode.db'
     if db_path.exists():  # versions récentes : messages dans SQLite
         try:
-            db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+            db = open_ro(db_path)
             msgs += [json.loads(r[0]) for r in db.execute('select data from message')]
         except (sqlite3.Error, ValueError):
             pass
@@ -258,7 +272,7 @@ def vscode_agents(agg):
     elif os.name == 'nt':
         bases = [Path(os.environ.get('APPDATA', HOME))]
     else:
-        bases = [HOME / '.config']
+        bases = [Path(os.environ.get('XDG_CONFIG_HOME') or HOME / '.config')]
     exts = {'saoudrizwan.claude-dev': 'Cline', 'rooveterinaryinc.roo-cline': 'Roo Code', 'kilocode.kilo-code': 'Kilo Code'}
     n = 0
     for base in bases:
@@ -292,6 +306,8 @@ def main():
     ap.add_argument('--year', type=int, default=datetime.now().year)
     ap.add_argument('--out', default='token-wrapped.json')
     a = ap.parse_args()
+    if hasattr(sys.stderr, 'reconfigure'):
+        sys.stderr.reconfigure(errors='replace')  # consoles Windows sans UTF-8
     agg = Agg(a.year)
     for name, fn in PROVIDERS:
         try:
