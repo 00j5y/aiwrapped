@@ -7,7 +7,7 @@ aucun code, aucun chemin de projet ne sort de la machine.
 
 Usage : python3 collect.py [--year 2026] [--out token-wrapped.json]
         (Windows : python collect.py)
-Fonctionne sur macOS, Linux et Windows, Python 3.8+, sans dépendance.
+Fonctionne sur macOS, Linux et Windows, Python 3.9+, sans dépendance.
 """
 import argparse, glob, json, os, sqlite3, subprocess, sys
 from collections import Counter, defaultdict

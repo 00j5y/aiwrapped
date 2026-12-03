@@ -102,8 +102,8 @@ export function Generate() {
           </div>
           <p className="mt-3 text-sm text-muted">
             {os === 'windows'
-              ? <>Dans PowerShell, Python 3.8+ (<span className="font-mono text-fg">py collect.py</span> si <span className="font-mono text-fg">python</span> ouvre le Microsoft Store).{' '}</>
-              : <>Dans un terminal, Python 3.8+.{' '}</>}
+              ? <>Dans PowerShell, Python 3.9+ (<span className="font-mono text-fg">py collect.py</span> si <span className="font-mono text-fg">python</span> ouvre le Microsoft Store).{' '}</>
+              : <>Dans un terminal, Python 3.9+.{' '}</>}
             Crée <span className="font-mono text-fg">token-wrapped.json</span> dans le dossier courant.
             {' '}<a className="text-fg underline decoration-line underline-offset-4" href="/collect.py" target="_blank">Lire le script</a>.
           </p>
