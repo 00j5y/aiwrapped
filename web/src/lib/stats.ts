@@ -41,6 +41,8 @@ export function priceOf(id: string) {
   // sinon le plus long préfixe connu (ex : claude-sonnet-4-5-xyz -> claude-sonnet-4-5)
   let best: string | null = null;
   for (const key in PRICES) if (k.startsWith(key) && (!best || key.length > best.length)) best = key;
+  // sinon la variante la plus proche (ex : gemini-3-flash -> gemini-3-flash-preview, gemini-pro -> gemini-pro-latest)
+  if (!best) for (const key in PRICES) if (key.startsWith(`${k}-`) && (!best || key.length < best.length)) best = key;
   return best ? PRICES[best] : null;
 }
 
