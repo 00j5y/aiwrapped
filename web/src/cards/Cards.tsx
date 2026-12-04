@@ -2,12 +2,12 @@
 // fond sombre granuleux, une couleur d'accent par carte et une typo très large.
 // data-at (ms) et data-fx décrivent l'entrée animée de chaque élément dans le lecteur (Story.tsx) :
 // l'export PNG les ignore et capture la carte finale.
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Share, Stats } from '../lib/stats';
 import { big, hour, long, money, MONTHS_LONG, pct, short, shortDate } from '../lib/format';
 import { L } from '../lib/i18n';
 import { cacheLine, costLine, genres, monthLine, outputCompare, totalCompare } from '../lib/persona';
-import { blob, GRAIN, PALETTES, rng } from '../lib/art';
+import { bake, bakedSrc, blob, GRAIN, PALETTES, rng } from '../lib/art';
 import { LogoMark } from '../components/Logo';
 import { Rich } from '../components/Rich';
 import type { Slide } from '../components/Story';
@@ -21,16 +21,46 @@ const BODY: CSSProperties = { fontFamily: "'Archivo Variable', sans-serif", font
 
 const palOf = (i: number, s: Stats) => PALETTES[(i + s.seed) % PALETTES.length];
 
+interface Art { svg: string; w: number; h: number }
+
+function cardArt(i: number, s: Stats): Art {
+  const pal = palOf(i, s);
+  const rand = rng(s.seed + i * 7);
+  const cx = Math.round(300 + rand() * 480);
+  return { svg: blob({ w: W, h: H, seed: s.seed + i, colors: pal.rings, cx, cy: -120 - Math.round(rand() * 120), r: 1050 }), w: W, h: H };
+}
+
+function coverArt(s: Stats): Art {
+  const cover = PALETTES[(s.seed + 3) % PALETTES.length];
+  return { svg: blob({ w: 740, h: 740, seed: s.seed + 99, colors: cover.rings, cx: 370, cy: 370, r: 620, fade: null }), w: 740, h: 740 };
+}
+
+// dessine à l'avance tous les fonds des stories, pour que le lecteur n'affiche que des PNG déjà prêts
+export function bakeStory(s: Stats) {
+  const arts = [...[0, 1, 2, 3, 4, 5].map(i => cardArt(i, s)), coverArt(s)];
+  return Promise.all(arts.map(a => bake(a.svg, a.w, a.h)));
+}
+
+// fond dessiné en PNG (voir bake) ; rien tant que le PNG n'est pas prêt, pour ne jamais dessiner le SVG à l'écran
+function ArtImg({ art, className }: { art: Art; className: string }) {
+  const [, setReady] = useState(0);
+  const src = bakedSrc(art.svg);
+  useEffect(() => {
+    if (src) return;
+    let alive = true;
+    bake(art.svg, art.w, art.h).then(() => alive && setReady(n => n + 1));
+    return () => { alive = false; };
+  }, [src, art.svg, art.w, art.h]);
+  return src ? <img src={src} alt="" className={className} /> : null;
+}
+
 // fond d'une carte (dégradé, halo, grain), réutilisé par la vignette « carte suivante » du lecteur :
 // object-top garde le haut coloré quand la vignette est petite, et retombe pile sur la carte en plein écran
 export function CardBg({ i, s }: { i: number; s: Stats }) {
   const pal = palOf(i, s);
-  const rand = rng(s.seed + i * 7);
-  const cx = Math.round(300 + rand() * 480);
-  const bg = blob({ w: W, h: H, seed: s.seed + i, colors: pal.rings, cx, cy: -120 - Math.round(rand() * 120), r: 1050 });
   return (
     <>
-      <img src={bg} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
+      <ArtImg art={cardArt(i, s)} className="absolute inset-0 h-full w-full object-cover object-top" />
       {/* halo de la couleur d'accent dans les coins du bas */}
       <div className="absolute inset-0" style={{ background: `radial-gradient(60% 30% at 0% 100%, ${pal.accent}26, transparent), radial-gradient(50% 25% at 100% 100%, ${pal.accent}1a, transparent)` }} />
       <img src={GRAIN} alt="" className="absolute inset-0 h-full w-full object-cover opacity-[0.18] mix-blend-screen" />
@@ -102,7 +132,6 @@ export function WrappedCards({ s }: { s: Stats }) {
   const tc = totalCompare(s);
   const g = genres(s);
   const max = Math.max(...s.months) || 1;
-  const cover = PALETTES[(s.seed + 3) % PALETTES.length];
 
   return [
     <Frame key={1} i={0} s={s}>
@@ -206,7 +235,7 @@ export function WrappedCards({ s }: { s: Stats }) {
     <Frame key={6} i={5} s={s}>
       {/* « pochette » générée à partir des stats, comme une cover d'album */}
       <div data-at={200} data-fx="pop" className="absolute top-[110px] left-[170px] size-[740px] overflow-hidden" style={{ background: '#111', boxShadow: '0 30px 80px rgb(0 0 0 / 0.5)' }}>
-        <img src={blob({ w: 740, h: 740, seed: s.seed + 99, colors: cover.rings, cx: 370, cy: 370, r: 620, fade: null })} alt="" className="absolute inset-0 size-full" />
+        <ArtImg art={coverArt(s)} className="absolute inset-0 size-full" />
         <img src={GRAIN} alt="" className="absolute inset-0 size-full object-cover opacity-[0.15] mix-blend-screen" />
         <div className="absolute bottom-[34px] left-[40px] text-[120px] leading-none font-[900] tracking-[-0.03em] text-white" style={{ ...WIDE, textShadow: '0 4px 40px rgb(0 0 0 / 0.35)' }}>{s.year}</div>
         <LogoMark className="absolute top-[40px] right-[40px] size-[64px] text-white" />
