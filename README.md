@@ -72,7 +72,7 @@ Regarde la story, puis télécharge les 6 PNG et poste-les où tu veux.
 
 | Agent                       | Où sont lus les compteurs                                         |
 | --------------------------- | ----------------------------------------------------------------- |
-| Claude Code (+ sous-agents) | `~/.claude/projects`                                              |
+| Claude Code (+ sous-agents) | `~/.claude/projects`, et `~/.claude/stats-cache.json` au-delà de 30 jours |
 | Codex (+ sous-agents, review) | `~/.codex/sessions` (`.jsonl` et `.jsonl.zst`)                  |
 | Gemini CLI                  | `~/.gemini/tmp/*/chats`                                           |
 | Antigravity (app, IDE, CLI) | `~/.gemini/antigravity*/conversations` (`.db`)                    |
@@ -80,6 +80,8 @@ Regarde la story, puis télécharge les 6 PNG et poste-les où tu veux.
 | OpenCode                    | `~/.local/share/opencode`                                         |
 | Hermes                      | `~/.hermes/state.db`                                              |
 | Cline, Roo Code, Kilo Code  | `globalStorage` de VS Code, Cursor, Windsurf, VSCodium            |
+
+Claude Code efface ses conversations après 30 jours (réglage `cleanupPeriodDays`). Pour ces jours-là, le collecteur reprend les totaux du cache de `/stats` : ils sont estimés, et le fichier produit le signale par `estimated_until`.
 
 Sous Windows, `~` correspond à `%USERPROFILE%` et les extensions VS Code sont lues dans `%APPDATA%`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME` et les variables `XDG_*` sont respectées.
 
