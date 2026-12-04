@@ -343,11 +343,29 @@ def opencode(agg):
         except (ValueError, OSError):
             pass
     db_path = base / 'opencode.db'
+    db = None
     if db_path.exists():  # versions récentes : messages dans SQLite
         try:
             db = open_ro(db_path)
+        except sqlite3.Error:  # base illisible : on garde au moins les fichiers JSON
+            pass
+    if db:
+        try:
             msgs += [json.loads(r[0]) for r in db.execute('select data from message')]
         except (sqlite3.Error, ValueError):
+            pass
+        try:  # 2.x : table session_message, modèle et session hors du JSON
+            for mid, sid, created, data in db.execute(
+                    "select id, session_id, time_created, data from session_message where type = 'assistant'"):
+                try:
+                    m = json.loads(data)
+                except ValueError:
+                    continue
+                if isinstance(m, dict):
+                    model = m.get('model') if isinstance(m.get('model'), dict) else {}
+                    msgs.append(dict(m, id=mid, role='assistant', sessionID=sid, modelID=model.get('id') or m.get('modelID'),
+                                     time={'created': created}))
+        except sqlite3.Error:
             pass
     for m in msgs:
         t = m.get('tokens') if isinstance(m, dict) and m.get('role') == 'assistant' else None
@@ -392,8 +410,84 @@ def vscode_agents(agg):
     return n
 
 
+# ---------- Mistral Vibe ----------
+def vibe(agg):
+    base = Path(os.environ.get('VIBE_HOME') or HOME / '.vibe') / 'logs' / 'session'
+    n = 0
+    # ancien format : un dossier par session, seulement les totaux dans meta.json
+    for path in glob.glob(str(base / 'session_*' / 'meta.json')):
+        try:
+            m = json.load(open(path, encoding='utf-8'))
+        except (ValueError, OSError):
+            continue
+        s = m.get('stats') if isinstance(m, dict) else None
+        if not isinstance(s, dict):
+            continue
+        n += 1
+        steps = s.get('steps')
+        sid = m.get('session_id') or path
+        agg.add('Mistral Vibe', sid, (m.get('config') or {}).get('active_model'), parse_ts(m.get('start_time')),
+                s.get('session_prompt_tokens'), 0, 0, s.get('session_completion_tokens'),
+                key='vb:%s' % sid, count=steps if isinstance(steps, int) and steps > 0 else 1)
+    # nouveau format : unified/<id>/. Vibe replie le journal dans un snapshot à presque chaque
+    # fin de tour et n'en garde que 2 segments : le total replié est dans le dernier
+    # generations/<gen>/projection-state.json, le journal ne sert qu'aux réponses d'après.
+    for sdir in glob.glob(str(base / 'unified' / '*')):
+        sdir = Path(sdir)
+        gens = sorted(glob.glob(str(sdir / 'generations' / '*' / 'projection-state.json')))
+        if not gens and not (sdir / 'journal').is_dir():
+            continue
+        n += 1
+        model, ts, folded = None, None, -1
+        try:
+            m = json.load(open(sdir / 'meta.json', encoding='utf-8'))
+            cfg = m.get('config') or {}
+            model, ts = cfg.get('active_model') or cfg.get('model_name'), m.get('start_time')
+        except (ValueError, OSError, AttributeError):
+            pass
+        if gens:  # noms à 16 chiffres : le tri donne la génération la plus récente en dernier
+            try:
+                ps = json.load(open(gens[-1], encoding='utf-8'))
+                s = ps['snapshot']['session']
+                u = s.get('token_usage') or {}
+                cr = u.get('cached_input_tokens') or 0
+                folded = int(ps['snapshot_sequence'])
+                # shortcut: Vibe ne garde qu'un total par session, compté au jour de sa création
+                agg.add('Mistral Vibe', sdir.name, model, parse_ts(s.get('created_at')), (u.get('input_tokens') or 0) - cr,
+                        0, cr, u.get('output_tokens'), key='vg:%s' % sdir.name)
+            except (ValueError, OSError, KeyError, TypeError, AttributeError):
+                pass
+        for path in sorted(glob.glob(str(sdir / 'journal' / '*.jsonl'))):
+            try:  # un segment porte le numéro de son premier enregistrement
+                if int(Path(path).stem) <= folded:
+                    continue  # déjà compté dans le snapshot
+            except ValueError:
+                pass
+            for line in read_lines(path):
+                if b'"core_input"' in line and b'time_unix_ms' in line:
+                    try:
+                        ts = json.loads(line)['payload']['input']['determinism']['time_unix_ms']
+                    except (ValueError, KeyError, TypeError):
+                        pass
+                    continue
+                if b'"action_result"' not in line or b'"usage"' not in line:
+                    continue
+                try:
+                    p = json.loads(line)['payload']
+                    u = p['result']['result']['usage']
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if not isinstance(u, dict):
+                    continue
+                cr, cw = u.get('cached_input_tokens') or 0, u.get('cache_write_tokens') or 0
+                # convention OpenAI : input_tokens inclut déjà le cache
+                agg.add('Mistral Vibe', sdir.name, model, parse_ts(ts), (u.get('input_tokens') or 0) - cr - cw,
+                        cw, cr, u.get('output_tokens'), key='vu:%s|%s' % (sdir.name, p.get('action_id')))
+    return n
+
+
 PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini), ('Antigravity', antigravity), ('Qwen Code', qwen),
-             ('OpenCode', opencode), ('Cline / Roo / Kilo', vscode_agents)]
+             ('OpenCode', opencode), ('Mistral Vibe', vibe), ('Cline / Roo / Kilo', vscode_agents)]
 
 
 def main():
