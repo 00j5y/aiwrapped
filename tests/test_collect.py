@@ -60,6 +60,15 @@ def fake_home(home):
     write(home / '.local' / 'share' / 'opencode' / 'storage' / 'message' / 'ses' / 'msg.json', {
         'id': 'o1', 'role': 'assistant', 'sessionID': 'ses', 'modelID': 'deepseek-v4', 'time': {'created': MS},
         'tokens': {'input': 300, 'output': 30, 'reasoning': 0, 'cache': {'read': 0, 'write': 0}}})
+    # OpenCode 2.x (SQLite, table session_message) : 500 + 100 en cache + 50 = 650
+    db_path = home / '.local' / 'share' / 'opencode' / 'opencode.db'
+    db = sqlite3.connect(str(db_path))
+    db.execute('create table session_message (id, session_id, type, seq, time_created, time_updated, data)')
+    db.executemany('insert into session_message values (?,?,?,?,?,?,?)', [
+        ('o2', 'ses2', 'assistant', 1, MS, MS, json.dumps({'model': {'id': 'glm-5.3', 'providerID': 'opencode'},
+         'tokens': {'input': 500, 'output': 40, 'reasoning': 10, 'cache': {'read': 100, 'write': 0}}})),
+        ('o3', 'ses2', 'user', 0, MS, MS, json.dumps({'tokens': {'input': 9999}}))])
+    db.commit(); db.close()
     # Hermes (SQLite) : 400 + 40 = 440
     db_path = home / '.hermes' / 'state.db'
     db_path.parent.mkdir(parents=True)
@@ -106,9 +115,10 @@ class CollectTest(unittest.TestCase):
             data = json.loads(out.read_text(encoding='utf-8'))
             tools = {k: v['tokens'] for k, v in data['tools'].items()}
             self.assertEqual(tools, {'Claude Code': 1130, 'Codex': 550, 'Gemini CLI': 225,
-                                     'OpenCode': 330, 'Hermes': 440, 'Cline': 66, 'Antigravity': 1180})
-            self.assertEqual(sum(data['days'].values()), 3921)
+                                     'OpenCode': 980, 'Hermes': 440, 'Cline': 66, 'Antigravity': 1180})
+            self.assertEqual(sum(data['days'].values()), 4571)
             self.assertEqual(data['models']['gemini-3.8-flash'], {'input': 800, 'cache_write': 0, 'cache_read': 300, 'output': 80})
+            self.assertEqual(data['models']['glm-5.3'], {'input': 500, 'cache_write': 0, 'cache_read': 100, 'output': 50})
             self.assertEqual(data['models']['gpt-6.1-sol'], {'input': 200, 'cache_write': 0, 'cache_read': 300, 'output': 50})
 
 

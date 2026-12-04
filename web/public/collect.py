@@ -344,10 +344,23 @@ def opencode(agg):
             pass
     db_path = base / 'opencode.db'
     if db_path.exists():  # versions récentes : messages dans SQLite
+        db = open_ro(db_path)
         try:
-            db = open_ro(db_path)
             msgs += [json.loads(r[0]) for r in db.execute('select data from message')]
         except (sqlite3.Error, ValueError):
+            pass
+        try:  # 2.x : table session_message, modèle et session hors du JSON
+            for mid, sid, created, data in db.execute(
+                    "select id, session_id, time_created, data from session_message where type = 'assistant'"):
+                try:
+                    m = json.loads(data)
+                except ValueError:
+                    continue
+                if isinstance(m, dict):
+                    model = m.get('model') if isinstance(m.get('model'), dict) else {}
+                    msgs.append(dict(m, id=mid, role='assistant', sessionID=sid, modelID=model.get('id'),
+                                     time={'created': created}))
+        except sqlite3.Error:
             pass
     for m in msgs:
         t = m.get('tokens') if isinstance(m, dict) and m.get('role') == 'assistant' else None
