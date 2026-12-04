@@ -73,14 +73,23 @@ def fake_home(home):
     write(home / '.vibe' / 'logs' / 'session' / 'session_20260501_100000_ab' / 'meta.json', {
         'session_id': 'v1', 'start_time': TS, 'config': {'active_model': 'devstral-2'},
         'stats': {'steps': 3, 'session_prompt_tokens': 1000, 'session_completion_tokens': 100}})
-    # Mistral Vibe, nouveau format : 800 en entrée (dont 600 en cache) + 20 = 820
+    # Mistral Vibe, nouveau format : snapshot replié jusqu'à l'enregistrement 2 (3000 dont 1000 en cache + 200 = 3200),
+    # puis le segment d'après (800 dont 600 en cache + 20 = 820). Le segment 1, déjà replié, est ignoré.
     vu = home / '.vibe' / 'logs' / 'session' / 'unified' / 'v2'
     write(vu / 'meta.json', {'start_time': TS, 'config': {'active_model': 'devstral-2'}})
-    write(vu / 'journal' / '0001.jsonl', '\n'.join(json.dumps(x) for x in [
-        {'type': 'core_input', 'payload': {'input': {'determinism': {'time_unix_ms': MS}}}},
-        {'type': 'action_result', 'payload': {'action_id': 'a1', 'result': {'type': 'completion_succeeded', 'result': {
-            'usage': {'input_tokens': 800, 'cached_input_tokens': 600, 'cache_write_tokens': 0, 'output_tokens': 20}}}}},
-    ]) + '\n')
+    write(vu / 'generations' / '0000000000000002' / 'projection-state.json', {
+        'projection_state_version': 1, 'session_id': 'v2', 'snapshot_sequence': 2, 'watermark': 0,
+        'snapshot': {'session': {'id': 'v2', 'created_at': MS, 'updated_at': MS, 'token_usage': {
+            'input_tokens': 3000, 'output_tokens': 200, 'total_tokens': 3200, 'cached_input_tokens': 1000}}}})
+
+    def segment(action_id, inp, cached, out):
+        return '\n'.join(json.dumps(x) for x in [
+            {'type': 'core_input', 'payload': {'input': {'determinism': {'time_unix_ms': MS}}}},
+            {'type': 'action_result', 'payload': {'action_id': action_id, 'result': {'type': 'completion_succeeded', 'result': {
+                'usage': {'input_tokens': inp, 'cached_input_tokens': cached, 'cache_write_tokens': 0, 'output_tokens': out}}}}},
+        ]) + '\n'
+    write(vu / 'journal' / '0000000000000001.jsonl', segment('a0', 5000, 0, 500))
+    write(vu / 'journal' / '0000000000000003.jsonl', segment('a1', 800, 600, 20))
     # Hermes (SQLite) : 400 + 40 = 440
     db_path = home / '.hermes' / 'state.db'
     db_path.parent.mkdir(parents=True)
@@ -128,11 +137,11 @@ class CollectTest(unittest.TestCase):
             tools = {k: v['tokens'] for k, v in data['tools'].items()}
             self.assertEqual(tools, {'Claude Code': 1130, 'Codex': 550, 'Gemini CLI': 225,
                                      'OpenCode': 980, 'Hermes': 440, 'Cline': 66, 'Antigravity': 1180,
-                                     'Mistral Vibe': 1920})
-            self.assertEqual(sum(data['days'].values()), 6491)
+                                     'Mistral Vibe': 5120})
+            self.assertEqual(sum(data['days'].values()), 9691)
             self.assertEqual(data['models']['gemini-3.8-flash'], {'input': 800, 'cache_write': 0, 'cache_read': 300, 'output': 80})
             self.assertEqual(data['models']['glm-5.3'], {'input': 500, 'cache_write': 0, 'cache_read': 100, 'output': 50})
-            self.assertEqual(data['models']['devstral-2'], {'input': 1200, 'cache_write': 0, 'cache_read': 600, 'output': 120})
+            self.assertEqual(data['models']['devstral-2'], {'input': 3200, 'cache_write': 0, 'cache_read': 1600, 'output': 320})
             self.assertEqual(data['models']['gpt-6.1-sol'], {'input': 200, 'cache_write': 0, 'cache_read': 300, 'output': 50})
 
 
