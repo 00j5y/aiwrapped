@@ -72,7 +72,7 @@ Regarde la story, puis télécharge les 6 PNG et poste-les où tu veux.
 
 | Agent                       | Où sont lus les compteurs                                         |
 | --------------------------- | ----------------------------------------------------------------- |
-| Claude Code (+ sous-agents) | `~/.claude/projects`                                              |
+| Claude Code (+ sous-agents) | `~/.claude/projects`, et `~/.claude/stats-cache.json` au-delà de 30 jours |
 | Codex (+ sous-agents, review) | `~/.codex/sessions` (`.jsonl` et `.jsonl.zst`)                  |
 | Gemini CLI                  | `~/.gemini/tmp/*/chats`                                           |
 | Antigravity (app, IDE, CLI) | `~/.gemini/antigravity*/conversations` (`.db`)                    |

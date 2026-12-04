@@ -144,6 +144,44 @@ class CollectTest(unittest.TestCase):
             self.assertEqual(data['models']['devstral-2'], {'input': 3200, 'cache_write': 0, 'cache_read': 1600, 'output': 320})
             self.assertEqual(data['models']['gpt-6.1-sol'], {'input': 200, 'cache_write': 0, 'cache_read': 300, 'output': 50})
 
+    def test_claude_stats_cache(self):
+        """Jours effacés par Claude Code : repris du cache de /stats, dédoublonné."""
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / 'home'
+            usage = {'input_tokens': 100, 'cache_creation_input_tokens': 20,
+                     'cache_read_input_tokens': 1000, 'output_tokens': 10}
+            # la même réponse sur deux lignes : le cache la compte deux fois, d'où un facteur 0,5
+            line = json.dumps({'sessionId': 's1', 'timestamp': TS, 'requestId': 'q1',
+                               'message': {'id': 'm1', 'model': 'claude-opus-5-5', 'usage': usage}})
+            write(home / '.claude' / 'projects' / 'p' / 's.jsonl', line + '\n' + line + '\n')
+            write(home / '.claude' / 'stats-cache.json', {
+                'lastComputedDate': '2026-03-31',
+                'dailyActivity': [{'date': '2026-02-01', 'messageCount': 10, 'sessionCount': 2},
+                                  {'date': '2026-03-10', 'messageCount': 10, 'sessionCount': 1}],
+                'dailyModelTokens': [{'date': '2026-03-10', 'tokensByModel': {'claude-opus-5-5': 2000}}],
+                'modelUsage': {
+                    'claude-opus-5-5': {'inputTokens': 0, 'cacheCreationInputTokens': 0,
+                                        'cacheReadInputTokens': 1600, 'outputTokens': 400},
+                    # plus de détail par jour : réparti sur les jours d'avant
+                    'claude-opus-4-5-20251101': {'inputTokens': 0, 'cacheCreationInputTokens': 0,
+                                                 'cacheReadInputTokens': 400, 'outputTokens': 0}},
+                'hourCounts': {'9': 3}})
+            env = {k: v for k, v in os.environ.items()
+                   if not k.startswith('XDG_') and k not in ('CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'HERMES_HOME')}
+            env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home / 'AppData' / 'Roaming'))
+            out = Path(tmp) / 'out.json'
+            r = subprocess.run([sys.executable, str(SCRIPT), '--year', '2026', '--out', str(out)],
+                               env=env, capture_output=True)
+            self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+            data = json.loads(out.read_text(encoding='utf-8'))
+            self.assertEqual(data['tools']['Claude Code'], {'tokens': 1130 + 1000 + 200, 'sessions': 4})
+            self.assertEqual(data['days']['2026-02-01'], 200)
+            self.assertEqual(data['days']['2026-03-10'], 1000)
+            self.assertEqual(data['models']['claude-opus-5-5'],
+                             {'input': 100, 'cache_write': 20, 'cache_read': 1800, 'output': 210})
+            self.assertEqual(data['models']['claude-opus-4-5']['cache_read'], 200)
+            self.assertEqual(data['estimated_until'], '2026-03-31')
+
 
 if __name__ == '__main__':
     unittest.main()
