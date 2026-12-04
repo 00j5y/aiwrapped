@@ -17,9 +17,18 @@ const OUT = 'cubic-bezier(.16,1,.3,1)';
 const IN_OUT = 'cubic-bezier(.65,0,.35,1)';
 // vignette « carte suivante », en pixels de carte : en haut à droite, sur le dégradé, sous les boutons
 const TILE = { left: 856, top: 196, width: 176, height: 176 };
-const FULL = { left: 0, top: 0, width: W, height: H };
-const SHADOW = '12px 12px 0 #0b0b0b';
-const px = (b: typeof TILE) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, `${v}px`]));
+// La vignette est un élément à taille de carte, réduit par transform et découpé en carré par clip-path :
+// le portail n'anime que transform, translate et clip-path, donc ni mise en page ni redessin du contenu.
+// Le carré visible est le haut de la carte (W x W), centré sur ORIGIN.
+const K = TILE.width / W;
+const ORIGIN = `${W / 2}px ${W / 2}px`;
+const TILE_POSE = { transform: `translate(${TILE.left + TILE.width / 2 - W / 2}px, ${TILE.top + TILE.height / 2 - W / 2}px) rotate(8deg) scale(${K})` };
+const FULL_POSE = { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' };
+const TILE_CLIP = { clipPath: `inset(0px 0px ${H - W}px 0px round ${36 / K}px)` };
+const FULL_CLIP = { clipPath: 'inset(0px 0px 0px 0px round 0px)' };
+// ombre portée dure de 12 px (à l'échelle de la vignette) : une copie sombre décalée de la découpe
+const TILE_SHADOW = { translate: `${12 / K}px ${12 / K}px`, ...TILE_CLIP };
+const FULL_SHADOW = { translate: '0px 0px', ...FULL_CLIP };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const frame = () => new Promise(r => requestAnimationFrame(r));
 
@@ -43,6 +52,29 @@ export function countText(text: string, p: number) {
     return v.toLocaleString(LOCALE, { minimumFractionDigits: frac.length, maximumFractionDigits: frac.length });
   });
 }
+
+// fait passer une vignette (data-tile-pose) de son carré à la carte entière, ou l'inverse
+function morph(pose: HTMLElement, toFull: boolean, timing: KeyframeAnimationOptions) {
+  const pair = (tile: Keyframe, full: Keyframe) => (toFull ? [tile, full] : [full, tile]);
+  const shadow = pose.querySelector<HTMLElement>('[data-tile-shadow]')!;
+  const face = pose.querySelector<HTMLElement>('[data-tile-face]')!;
+  return Promise.all([
+    pose.animate(pair(TILE_POSE, FULL_POSE), timing).finished,
+    shadow.animate(pair(TILE_SHADOW, FULL_SHADOW), timing).finished,
+    face.animate(pair(TILE_CLIP, FULL_CLIP), timing).finished,
+  ]);
+}
+
+function TileShape({ full, children }: { full: boolean; children: ReactNode }) {
+  return (
+    <>
+      <div data-tile-shadow className="absolute inset-0" style={{ background: '#0b0b0b', ...(full ? FULL_SHADOW : TILE_SHADOW) }} />
+      <div data-tile-face className="absolute inset-0 overflow-hidden" style={{ background: BG, ...(full ? FULL_CLIP : TILE_CLIP) }}>{children}</div>
+    </>
+  );
+}
+
+const poseStyle = (full: boolean) => ({ width: W, height: H, transformOrigin: ORIGIN, ...(full ? FULL_POSE : TILE_POSE) });
 
 function Round({ label, onClick, children, size = 88 }: { label: string; onClick: () => void; children: ReactNode; size?: number }) {
   return (
@@ -130,11 +162,9 @@ export function Story({ slides, onClose, onDownload }: { slides: Slide[]; onClos
       anims.current.find(a => (a.effect as KeyframeEffect).target === tile)?.finish();
       tile.querySelector('[data-tile-n]')?.animate([{ opacity: 0 }], { duration: 150, fill: 'forwards' });
       await tile.animate([{ scale: 1 }, { scale: 0.92 }], { duration: 120, easing: 'ease-out', fill: 'forwards' }).finished;
-      tile.animate(
-        [{ ...px(TILE), rotate: '8deg', borderRadius: '36px', boxShadow: SHADOW, scale: 0.92 },
-          { ...px(FULL), rotate: '0deg', borderRadius: '0px', boxShadow: '0 0 0 #0b0b0b', scale: 1 }],
-        { duration: 560, easing: OUT, fill: 'forwards' },
-      );
+      const timing = { duration: 560, easing: OUT, fill: 'forwards' } as const;
+      tile.animate([{ scale: 0.92 }, { scale: 1 }], timing);
+      morph(tile.closest<HTMLElement>('[data-tile-pose]')!, true, timing);
       await wait(460);
     } else if (n < cur && slides[cur].bg) {
       await wait(160);
@@ -150,11 +180,7 @@ export function Story({ slides, onClose, onDownload }: { slides: Slide[]; onClos
       await frame();
       await frame();
       // retour : la carte quittée se rétracte dans la vignette de la précédente
-      await coverEl.current?.animate(
-        [{ ...px(FULL), rotate: '0deg', borderRadius: '0px', boxShadow: '0 0 0 #0b0b0b' },
-          { ...px(TILE), rotate: '8deg', borderRadius: '36px', boxShadow: SHADOW }],
-        { duration: 500, easing: IN_OUT, fill: 'forwards' },
-      ).finished;
+      if (coverEl.current) await morph(coverEl.current, false, { duration: 500, easing: IN_OUT, fill: 'forwards' });
       setCover(null);
     }
     c.busy = false;
@@ -243,21 +269,27 @@ export function Story({ slides, onClose, onDownload }: { slides: Slide[]; onClos
           <div key={idx} data-slide className="absolute inset-0">
             {slides[idx].node}
             {next?.bg && (
-              <div
-                data-tile
-                {...(back ? {} : { 'data-at': 1400, 'data-fx': 'sticker' })}
-                className="absolute overflow-hidden"
-                style={{ ...TILE, rotate: '8deg', borderRadius: 36, background: BG, boxShadow: SHADOW }}
-              >
-                {next.bg}
-                <span data-tile-n className="absolute bottom-[16px] left-[20px] text-[60px] leading-none font-[900] text-white" style={{ ...WIDE, textShadow: '0 2px 18px rgb(0 0 0 / 0.45)' }}>
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
+              <div data-tile-pose className="pointer-events-none absolute top-0 left-0" style={poseStyle(false)}>
+                <div data-tile {...(back ? {} : { 'data-at': 1400, 'data-fx': 'sticker' })} className="absolute inset-0" style={{ transformOrigin: ORIGIN }}>
+                  <TileShape full={false}>
+                    {next.bg}
+                    {/* numéro posé dans un carré à la taille réelle de la vignette */}
+                    <div className="absolute top-0 left-0" style={{ width: TILE.width, height: TILE.height, transform: `scale(${1 / K})`, transformOrigin: '0 0' }}>
+                      <span data-tile-n className="absolute bottom-[16px] left-[20px] text-[60px] leading-none font-[900] text-white" style={{ ...WIDE, textShadow: '0 2px 18px rgb(0 0 0 / 0.45)' }}>
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                  </TileShape>
+                </div>
               </div>
             )}
           </div>
 
-          {cover && <div ref={coverEl} className="absolute z-[5] overflow-hidden" style={{ ...FULL, background: BG }}>{cover}</div>}
+          {cover && (
+            <div ref={coverEl} data-tile-pose className="pointer-events-none absolute top-0 left-0 z-[5]" style={poseStyle(true)}>
+              <TileShape full>{cover}</TileShape>
+            </div>
+          )}
 
           {/* barre de progression et boutons, aux couleurs de la carte en cours */}
           <div className="absolute inset-x-0 top-0 z-10 px-[30px] pt-[30px]">
