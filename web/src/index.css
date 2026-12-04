@@ -28,3 +28,6 @@ body {
   font-feature-settings: "cv01", "ss03";
 }
 ::selection { background: #8fa6ff55; }
+
+/* entrée de la pop-up GitHub (haut à droite) */
+@keyframes star-in { from { opacity: 0; transform: translateY(-8px); } }

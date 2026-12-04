@@ -6,6 +6,7 @@ import { short } from '../lib/format';
 import { L } from '../lib/i18n';
 import { bakeStory, storySlides, WrappedCards } from '../cards/Cards';
 import { Story } from './Story';
+import { shouldAskStar, StarPrompt } from './StarPrompt';
 import { Scaled } from './Scaled';
 
 const origin = typeof location !== 'undefined' ? location.origin : 'https://aiwrapped.8yz.eu';
@@ -63,6 +64,7 @@ export function Generate() {
   const [os, setOs] = useState<Os>(navigator.userAgent.includes('Windows') ? 'windows' : 'unix');
   const c = COMMANDS[os];
   const [playing, setPlaying] = useState(false);
+  const [askStar, setAskStar] = useState(false);
   const reel = useRef<HTMLDivElement>(null);
   const slides = useMemo(() => (stats ? storySlides(stats) : []), [stats]);
 
@@ -195,8 +197,9 @@ export function Generate() {
         </Step>
       </div>
       {stats && playing && (
-        <Story slides={slides} onClose={() => setPlaying(false)} onDownload={i => exportPng(cardEls()[i], `ai-wrapped-${stats.year}-${i + 1}.png`)} />
+        <Story slides={slides} onClose={() => { setPlaying(false); setAskStar(a => a || shouldAskStar()); }} onEnd={() => setAskStar(a => a || shouldAskStar())} onDownload={i => exportPng(cardEls()[i], `ai-wrapped-${stats.year}-${i + 1}.png`)} />
       )}
+      {askStar && <StarPrompt onClose={() => setAskStar(false)} />}
     </section>
   );
 }
