@@ -69,6 +69,18 @@ def fake_home(home):
          'tokens': {'input': 500, 'output': 40, 'reasoning': 10, 'cache': {'read': 100, 'write': 0}}})),
         ('o3', 'ses2', 'user', 0, MS, MS, json.dumps({'tokens': {'input': 9999}}))])
     db.commit(); db.close()
+    # Mistral Vibe, ancien format : 1000 + 100 = 1100
+    write(home / '.vibe' / 'logs' / 'session' / 'session_20260501_100000_ab' / 'meta.json', {
+        'session_id': 'v1', 'start_time': TS, 'config': {'active_model': 'devstral-2'},
+        'stats': {'steps': 3, 'session_prompt_tokens': 1000, 'session_completion_tokens': 100}})
+    # Mistral Vibe, nouveau format : 800 en entrée (dont 600 en cache) + 20 = 820
+    vu = home / '.vibe' / 'logs' / 'session' / 'unified' / 'v2'
+    write(vu / 'meta.json', {'start_time': TS, 'config': {'active_model': 'devstral-2'}})
+    write(vu / 'journal' / '0001.jsonl', '\n'.join(json.dumps(x) for x in [
+        {'type': 'core_input', 'payload': {'input': {'determinism': {'time_unix_ms': MS}}}},
+        {'type': 'action_result', 'payload': {'action_id': 'a1', 'result': {'type': 'completion_succeeded', 'result': {
+            'usage': {'input_tokens': 800, 'cached_input_tokens': 600, 'cache_write_tokens': 0, 'output_tokens': 20}}}}},
+    ]) + '\n')
     # Hermes (SQLite) : 400 + 40 = 440
     db_path = home / '.hermes' / 'state.db'
     db_path.parent.mkdir(parents=True)
@@ -103,7 +115,7 @@ class CollectTest(unittest.TestCase):
             home = Path(tmp) / 'dossier perso é'
             fake_home(home)
             env = {k: v for k, v in os.environ.items()
-                   if not k.startswith('XDG_') and k not in ('CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'HERMES_HOME')}
+                   if not k.startswith('XDG_') and k not in ('CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'HERMES_HOME', 'VIBE_HOME')}
             # Path.home() lit HOME sous Unix et USERPROFILE sous Windows
             env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home / 'AppData' / 'Roaming'))
             out = Path(tmp) / 'out.json'
@@ -115,10 +127,12 @@ class CollectTest(unittest.TestCase):
             data = json.loads(out.read_text(encoding='utf-8'))
             tools = {k: v['tokens'] for k, v in data['tools'].items()}
             self.assertEqual(tools, {'Claude Code': 1130, 'Codex': 550, 'Gemini CLI': 225,
-                                     'OpenCode': 980, 'Hermes': 440, 'Cline': 66, 'Antigravity': 1180})
-            self.assertEqual(sum(data['days'].values()), 4571)
+                                     'OpenCode': 980, 'Hermes': 440, 'Cline': 66, 'Antigravity': 1180,
+                                     'Mistral Vibe': 1920})
+            self.assertEqual(sum(data['days'].values()), 6491)
             self.assertEqual(data['models']['gemini-3.8-flash'], {'input': 800, 'cache_write': 0, 'cache_read': 300, 'output': 80})
             self.assertEqual(data['models']['glm-5.3'], {'input': 500, 'cache_write': 0, 'cache_read': 100, 'output': 50})
+            self.assertEqual(data['models']['devstral-2'], {'input': 1200, 'cache_write': 0, 'cache_read': 600, 'output': 120})
             self.assertEqual(data['models']['gpt-6.1-sol'], {'input': 200, 'cache_write': 0, 'cache_read': 300, 'output': 50})
 
 

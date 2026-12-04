@@ -405,8 +405,57 @@ def vscode_agents(agg):
     return n
 
 
+# ---------- Mistral Vibe ----------
+def vibe(agg):
+    base = Path(os.environ.get('VIBE_HOME') or HOME / '.vibe') / 'logs' / 'session'
+    n = 0
+    # ancien format : un dossier par session, seulement les totaux dans meta.json
+    for path in glob.glob(str(base / 'session_*' / 'meta.json')):
+        try:
+            m = json.load(open(path, encoding='utf-8'))
+        except (ValueError, OSError):
+            continue
+        n += 1
+        s = m.get('stats') or {}
+        sid = m.get('session_id') or path
+        agg.add('Mistral Vibe', sid, (m.get('config') or {}).get('active_model'), parse_ts(m.get('start_time')),
+                s.get('session_prompt_tokens'), 0, 0, s.get('session_completion_tokens'),
+                key='vb:%s' % sid, count=max(int(s.get('steps') or 1), 1))
+    # nouveau format : unified/<id>/journal/*.jsonl, un usage par réponse
+    for sdir in glob.glob(str(base / 'unified' / '*' / 'journal')):
+        sdir = Path(sdir).parent
+        n += 1
+        model, ts = None, None
+        try:
+            m = json.load(open(sdir / 'meta.json', encoding='utf-8'))
+            cfg = m.get('config') or {}
+            model, ts = cfg.get('active_model') or cfg.get('model_name'), m.get('start_time')
+        except (ValueError, OSError):
+            pass
+        for path in sorted(glob.glob(str(sdir / 'journal' / '*.jsonl'))):
+            for line in read_lines(path):
+                if b'"core_input"' in line and b'time_unix_ms' in line:
+                    try:
+                        ts = json.loads(line)['payload']['input']['determinism']['time_unix_ms']
+                    except (ValueError, KeyError, TypeError):
+                        pass
+                    continue
+                if b'"action_result"' not in line or b'"usage"' not in line:
+                    continue
+                try:
+                    p = json.loads(line)['payload']
+                    u = p['result']['result']['usage']
+                except (ValueError, KeyError, TypeError):
+                    continue
+                cr, cw = u.get('cached_input_tokens') or 0, u.get('cache_write_tokens') or 0
+                # convention OpenAI : input_tokens inclut déjà le cache
+                agg.add('Mistral Vibe', sdir.name, model, parse_ts(ts), (u.get('input_tokens') or 0) - cr - cw,
+                        cw, cr, u.get('output_tokens'), key='vu:%s|%s' % (sdir.name, p.get('action_id')))
+    return n
+
+
 PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini), ('Antigravity', antigravity), ('Qwen Code', qwen),
-             ('OpenCode', opencode), ('Cline / Roo / Kilo', vscode_agents)]
+             ('OpenCode', opencode), ('Mistral Vibe', vibe), ('Cline / Roo / Kilo', vscode_agents)]
 
 
 def main():
