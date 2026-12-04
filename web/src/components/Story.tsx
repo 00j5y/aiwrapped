@@ -88,7 +88,7 @@ function Round({ label, onClick, children, size = 88 }: { label: string; onClick
   );
 }
 
-export function Story({ slides, onClose, onDownload }: { slides: Slide[]; onClose: () => void; onDownload: (card: number) => void }) {
+export function Story({ slides, onClose, onDownload, onEnd }: { slides: Slide[]; onClose: () => void; onDownload: (card: number) => void; onEnd?: () => void }) {
   const [idx, setIdx] = useState(0);
   const [back, setBack] = useState(false); // arrivée par un retour : la vignette est déjà posée
   const [cover, setCover] = useState<ReactNode>(null);
@@ -132,7 +132,8 @@ export function Story({ slides, onClose, onDownload }: { slides: Slide[]; onClos
       return el.animate(kf, { duration, delay: Number(el.dataset.at), easing: OUT, fill: 'both' });
     });
     const bar = barEl.current!.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: slides[idx].duration, fill: 'forwards' });
-    bar.onfinish = () => goRef.current(idx + 1);
+    // dernière carte : la story reste affichée, on prévient le parent qu'elle est finie
+    bar.onfinish = () => (idx + 1 < slides.length ? goRef.current(idx + 1) : endRef.current?.());
     progress.current = bar;
     anims.current = [...entries, bar];
     const cards = reduced ? [] : [...root.querySelectorAll<HTMLElement>('[data-count]')].map(el => ({ el, text: el.textContent ?? '', at: Number(el.dataset.at ?? 0), p: -1 }));
@@ -187,6 +188,8 @@ export function Story({ slides, onClose, onDownload }: { slides: Slide[]; onClos
     sync();
   }, [slides, reduced, sync]);
   goRef.current = go;
+  const endRef = useRef(onEnd);
+  endRef.current = onEnd;
 
   // compteurs : suivent le temps de la barre, et ne touchent au texte que quand la valeur change
   useEffect(() => {
