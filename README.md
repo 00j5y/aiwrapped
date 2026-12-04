@@ -25,7 +25,7 @@ AI Wrapped lit les compteurs de tokens laissés par tes agents IA sur ta machine
 
 Le site est en français et en anglais, selon la langue de ton navigateur.
 
-Il marche avec Claude Code, Codex, Gemini CLI, Antigravity, Qwen Code, OpenCode, Hermes, Cline, Roo Code et Kilo Code, sous macOS, Linux et Windows. Si un de ces agents a tourné sur ton ordi, AI Wrapped sait le compter.
+Il marche avec Claude Code, Codex, Gemini CLI, Antigravity, Qwen Code, OpenCode, Mistral Vibe, Hermes, Cline, Roo Code et Kilo Code, sous macOS, Linux et Windows. Si un de ces agents a tourné sur ton ordi, AI Wrapped sait le compter.
 
 <p align="center">
   <img src="./.github/readme/stories.webp" width="100%" alt="Les 6 stories générées avec des données de démo" />
@@ -72,16 +72,17 @@ Regarde la story, puis télécharge les 6 PNG et poste-les où tu veux.
 
 | Agent                       | Où sont lus les compteurs                                         |
 | --------------------------- | ----------------------------------------------------------------- |
-| Claude Code (+ sous-agents) | `~/.claude/projects`                                              |
+| Claude Code (+ sous-agents) | `~/.claude/projects`, et `~/.claude/stats-cache.json` au-delà de 30 jours |
 | Codex (+ sous-agents, review) | `~/.codex/sessions` (`.jsonl` et `.jsonl.zst`)                  |
 | Gemini CLI                  | `~/.gemini/tmp/*/chats`                                           |
 | Antigravity (app, IDE, CLI) | `~/.gemini/antigravity*/conversations` (`.db`)                    |
 | Qwen Code                   | `~/.qwen/tmp/*/chats`                                             |
 | OpenCode                    | `~/.local/share/opencode`                                         |
+| Mistral Vibe                | `~/.vibe/logs/session`                                            |
 | Hermes                      | `~/.hermes/state.db`                                              |
 | Cline, Roo Code, Kilo Code  | `globalStorage` de VS Code, Cursor, Windsurf, VSCodium            |
 
-Sous Windows, `~` correspond à `%USERPROFILE%` et les extensions VS Code sont lues dans `%APPDATA%`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME` et les variables `XDG_*` sont respectées.
+Sous Windows, `~` correspond à `%USERPROFILE%` et les extensions VS Code sont lues dans `%APPDATA%`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME`, `VIBE_HOME` et les variables `XDG_*` sont respectées.
 
 ChatGPT, claude.ai et le chat de Cursor ne gardent pas de compteur de tokens en local : ils ne peuvent pas être comptés. Pour Antigravity, seules les conversations récentes (`.db`) sont lisibles : les plus anciennes (`.pb`) sont chiffrées.
 

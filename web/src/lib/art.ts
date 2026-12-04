@@ -58,6 +58,41 @@ export function blob({ w, h, seed, colors, cx, cy, r, fade = [0.14, 0.34], flip 
   </svg>`);
 }
 
+// Le navigateur recalcule les filtres SVG d'un fond à chaque dessin (50 à 130 ms pour 1080x1920),
+// ce qui fait saccader le lecteur. On dessine donc chaque fond une seule fois en PNG, à mi-résolution :
+// une fois flouté, l'écart avec le rendu plein format est invisible, et le calcul coûte 4 fois moins.
+const BAKE_SCALE = 0.5;
+const baked = new Map<string, string>();
+const baking = new Map<string, Promise<string>>();
+
+export const bakedSrc = (svg: string) => baked.get(svg);
+
+export function bake(svg: string, w: number, h: number): Promise<string> {
+  const done = baked.get(svg);
+  if (done) return Promise.resolve(done);
+  let job = baking.get(svg);
+  if (!job) {
+    job = (async () => {
+      let png = svg; // en cas d'échec, on garde le SVG d'origine
+      try {
+        const img = new Image();
+        img.src = svg;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * BAKE_SCALE);
+        canvas.height = Math.round(h * BAKE_SCALE);
+        canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+        png = canvas.toDataURL('image/png');
+      } catch { /* garde le SVG */ }
+      baked.set(svg, png);
+      baking.delete(svg);
+      return png;
+    })();
+    baking.set(svg, job);
+  }
+  return job;
+}
+
 // grain argentique posé sur toute la carte
 export const GRAIN = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960">
   <filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>

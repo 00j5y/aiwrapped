@@ -11,7 +11,7 @@ Fonctionne sur macOS, Linux et Windows, Python 3.9+, sans dépendance.
 """
 import argparse, glob, json, locale, os, re, sqlite3, subprocess, sys
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HOME = Path.home()
@@ -35,6 +35,11 @@ def t(fr, en):
     return fr if FR else en
 
 
+def short_model(name):
+    """claude-opus-4-5-20251101 -> claude-opus-4-5 (date de version retirée)."""
+    return re.sub(r'-\d{8}$', '', name) if name else name
+
+
 class Agg:
     """Accumule les compteurs, avec dédoublonnage par id de réponse."""
 
@@ -46,6 +51,19 @@ class Agg:
         self.days = Counter()
         self.hours = Counter()
         self.responses = 0
+        self.estimated_until = ''  # jours jusqu'à cette date estimés depuis le cache de /stats
+
+    def add_day(self, tool, model, day, parts, responses):
+        """Ajoute des compteurs connus seulement à la journée (valeurs estimées, arrondies au dump)."""
+        total = sum(parts)
+        if total <= 0:
+            return
+        m = self.models[short_model(model) or 'inconnu']
+        for i, v in enumerate(parts):
+            m[i] += v
+        self.tools[tool]['tokens'] += total
+        self.days[day] += total
+        self.responses += responses
 
     def add(self, tool, session, model, ts, inp=0, cw=0, cr=0, out=0, key=None, count=1):
         if key:
@@ -55,6 +73,7 @@ class Agg:
         if ts is None or ts.year != self.year:
             return
         inp, cw, cr, out = (max(int(v or 0), 0) for v in (inp, cw, cr, out))
+        model = short_model(model)
         total = inp + cw + cr + out
         if total == 0:
             return
@@ -69,18 +88,22 @@ class Agg:
         self.responses += count
 
     def dump(self):
-        return {
+        r = round
+        out = {
             'version': 1,
             'year': self.year,
             'generated': datetime.now(timezone.utc).isoformat(timespec='seconds'),
-            'responses': self.responses,
-            'tools': {k: {'tokens': v['tokens'], 'sessions': len(v['sessions'])}
+            'responses': r(self.responses),
+            'tools': {k: {'tokens': r(v['tokens']), 'sessions': len(v['sessions'])}
                       for k, v in self.tools.items()},
-            'models': {k: dict(zip(('input', 'cache_write', 'cache_read', 'output'), v))
+            'models': {k: dict(zip(('input', 'cache_write', 'cache_read', 'output'), map(r, v)))
                        for k, v in self.models.items()},
-            'days': dict(sorted(self.days.items())),
-            'hours': {str(h): n for h, n in sorted(self.hours.items())},
+            'days': {k: r(v) for k, v in sorted(self.days.items())},
+            'hours': {str(h): r(n) for h, n in sorted(self.hours.items())},
         }
+        if self.estimated_until:
+            out['estimated_until'] = self.estimated_until
+        return out
 
 
 def parse_ts(v):
@@ -123,13 +146,21 @@ def read_lines(path):
 
 
 # ---------- Claude Code ----------
+# Claude Code efface les transcripts après cleanupPeriodDays (30 jours par défaut). Pour les jours
+# effacés, on lit le cache de /stats (stats-cache.json), qui garde des totaux depuis le début.
 def claude_code(agg):
-    roots = [HOME / '.claude' / 'projects', HOME / '.config' / 'claude' / 'projects']
+    bases = [HOME / '.claude', HOME / '.config' / 'claude']
     if os.environ.get('CLAUDE_CONFIG_DIR'):
-        roots.append(Path(os.environ['CLAUDE_CONFIG_DIR']) / 'projects')
-    n = 0
-    for root in roots:
-        for path in glob.glob(str(root / '**' / '*.jsonl'), recursive=True):
+        bases.append(Path(os.environ['CLAUDE_CONFIG_DIR']))
+    n, done = 0, set()
+    for base in bases:
+        if not base.is_dir() or base.resolve() in done:
+            continue
+        done.add(base.resolve())
+        stats = claude_stats(base)
+        stats_end = stats['end'] if stats else ''
+        raw, kept, responses, seen = Counter(), Counter(), Counter(), set()
+        for path in glob.glob(str(base / 'projects' / '**' / '*.jsonl'), recursive=True):
             n += 1
             sub = '/subagents/' in path.replace('\\', '/')
             tool = 'Sous-agents Claude' if sub else 'Claude Code'
@@ -144,11 +175,113 @@ def claude_code(agg):
                 if not isinstance(m, dict) or not isinstance(m.get('usage'), dict) or m.get('model') == '<synthetic>':
                     continue
                 u = m['usage']
-                agg.add(tool, path if sub else d.get('sessionId'), m.get('model'), parse_ts(d.get('timestamp')),
+                ts = parse_ts(d.get('timestamp'))
+                day = ts.astimezone().strftime('%Y-%m-%d') if ts else ''
+                key = 'c:%s|%s' % (m.get('id'), d.get('requestId'))
+                # mesure du doublonnage : une réponse en plusieurs blocs donne plusieurs lignes au même usage
+                total = sum(max(int(u.get(k) or 0), 0) for k in
+                            ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'))
+                raw[m.get('model')] += total
+                if key not in seen:
+                    seen.add(key)
+                    kept[m.get('model')] += total
+                    responses[day] += 1
+                if day and day <= stats_end:
+                    continue  # jour pris dans le cache de stats
+                agg.add(tool, path if sub else d.get('sessionId'), m.get('model'), ts,
                         u.get('input_tokens'), u.get('cache_creation_input_tokens'),
-                        u.get('cache_read_input_tokens'), u.get('output_tokens'),
-                        key='c:%s|%s' % (m.get('id'), d.get('requestId')))
+                        u.get('cache_read_input_tokens'), u.get('output_tokens'), key=key)
+        if stats:
+            claude_stats_fill(agg, stats, raw, kept, responses)
     return n
+
+
+def claude_stats(base):
+    """Lit stats-cache.json et fixe 'end' : dernier jour à prendre dans le cache plutôt que dans les transcripts."""
+    try:
+        s = json.load(open(base / 'stats-cache.json', encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(s, dict):
+        return None
+    keep = 30
+    try:
+        keep = int(json.load(open(base / 'settings.json', encoding='utf-8')).get('cleanupPeriodDays', 30))
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    # le plus ancien jour encore dans les transcripts peut être partiel : on le prend aussi dans le cache
+    oldest_partial = (datetime.now() - timedelta(days=keep)).strftime('%Y-%m-%d')
+    s['end'] = min(str(s.get('lastComputedDate') or ''), oldest_partial)
+    return s
+
+
+def model_version(name):
+    """claude-opus-4-5-20251101 -> (4, 5) : sert à ordonner les modèles dans le temps."""
+    nums = [int(x) for x in re.findall(r'-(\d{1,2})(?=-|$)', name or '')]
+    return tuple(nums) or (0,)
+
+
+def claude_stats_fill(agg, s, raw, kept, responses):
+    end, year = s['end'], str(agg.year)
+    # le cache additionne chaque ligne des transcripts, sans dédoublonner : on applique le ratio mesuré
+    ratio = sum(kept.values()) / sum(raw.values()) if sum(raw.values()) else 0.5
+    factor = lambda m: kept[m] / raw[m] if raw.get(m) else ratio
+    usage = {m: u for m, u in (s.get('modelUsage') or {}).items() if isinstance(u, dict)}
+    fields = ('inputTokens', 'cacheCreationInputTokens', 'cacheReadInputTokens', 'outputTokens')
+    activity = {a['date']: a for a in s.get('dailyActivity') or [] if isinstance(a, dict) and a.get('date')}
+    msgs = lambda d: (activity.get(d) or {}).get('messageCount') or 0
+
+    # réponses par message du cache, mesuré sur les jours présents dans les deux sources
+    common = [d for d in activity if end < d <= str(s.get('lastComputedDate')) and responses.get(d)]
+    per_msg = sum(responses[d] for d in common) / sum(msgs(d) for d in common) if common else 0.3
+
+    tokens = defaultdict(dict)  # jour -> modèle -> tokens bruts du cache
+    for e in s.get('dailyModelTokens') or []:
+        for m, v in (e.get('tokensByModel') or {}).items():
+            tokens[e['date']][m] = v
+    # anciens modèles : le cache n'a plus que leur total. On le répartit sur les jours d'avant le
+    # détail, au prorata des messages, les versions se succédant dans le temps (estimation).
+    first = min(tokens, default='9999')
+    rest = {m: sum(u.get(f) or 0 for f in fields) - sum(t.get(m, 0) for t in tokens.values())
+            for m, u in usage.items()}
+    rest = {m: v for m, v in rest.items() if v > 0}
+    days = sorted(d for d in activity if d < first and msgs(d))
+    weight = sum(msgs(d) for d in days)
+    if rest and weight:
+        groups = defaultdict(list)
+        for m in rest:
+            groups[model_version(m)].append(m)
+        grand, a = sum(rest.values()), 0.0
+        for g in sorted(groups):
+            b = a + weight * sum(rest[m] for m in groups[g]) / grand
+            c = 0.0
+            for d in days:
+                lo, hi = max(a, c), min(b, c + msgs(d))
+                c += msgs(d)
+                for m in groups[g] if hi > lo else ():
+                    tokens[d][m] = tokens[d].get(m, 0) + rest[m] * (hi - lo) / (b - a)
+            a = b
+
+    sessions, estimated = agg.tools['Claude Code']['sessions'], 0.0
+    for d in sorted(tokens):
+        if d > end or not d.startswith(year):
+            continue
+        day_total = sum(tokens[d].values()) or 1
+        for m, v in tokens[d].items():
+            u = usage.get(m) or {}
+            parts = [u.get(f) or 0 for f in fields]
+            share = [p / sum(parts) for p in parts] if sum(parts) else [0, 0, 1, 0]
+            r = msgs(d) * per_msg * v / day_total
+            agg.add_day('Claude Code', m, d, [v * factor(m) * x for x in share], r)
+            estimated += r
+    for d in activity:
+        if d <= end and d.startswith(year):
+            sessions.update('stats:%s:%d' % (d, i) for i in range((activity[d].get('sessionCount') or 0)))
+    # heures : seule la répartition des débuts de session est gardée, on s'en sert pour les réponses
+    hc = {int(h): v for h, v in (s.get('hourCounts') or {}).items()}
+    for h, v in hc.items():
+        agg.hours[h] += estimated * v / (sum(hc.values()) or 1)
+    agg.estimated_until = max(agg.estimated_until, end if estimated else '')
 
 
 # ---------- Codex ----------
@@ -343,11 +476,29 @@ def opencode(agg):
         except (ValueError, OSError):
             pass
     db_path = base / 'opencode.db'
+    db = None
     if db_path.exists():  # versions récentes : messages dans SQLite
         try:
             db = open_ro(db_path)
+        except sqlite3.Error:  # base illisible : on garde au moins les fichiers JSON
+            pass
+    if db:
+        try:
             msgs += [json.loads(r[0]) for r in db.execute('select data from message')]
         except (sqlite3.Error, ValueError):
+            pass
+        try:  # 2.x : table session_message, modèle et session hors du JSON
+            for mid, sid, created, data in db.execute(
+                    "select id, session_id, time_created, data from session_message where type = 'assistant'"):
+                try:
+                    m = json.loads(data)
+                except ValueError:
+                    continue
+                if isinstance(m, dict):
+                    model = m.get('model') if isinstance(m.get('model'), dict) else {}
+                    msgs.append(dict(m, id=mid, role='assistant', sessionID=sid, modelID=model.get('id') or m.get('modelID'),
+                                     time={'created': created}))
+        except sqlite3.Error:
             pass
     for m in msgs:
         t = m.get('tokens') if isinstance(m, dict) and m.get('role') == 'assistant' else None
@@ -392,8 +543,84 @@ def vscode_agents(agg):
     return n
 
 
+# ---------- Mistral Vibe ----------
+def vibe(agg):
+    base = Path(os.environ.get('VIBE_HOME') or HOME / '.vibe') / 'logs' / 'session'
+    n = 0
+    # ancien format : un dossier par session, seulement les totaux dans meta.json
+    for path in glob.glob(str(base / 'session_*' / 'meta.json')):
+        try:
+            m = json.load(open(path, encoding='utf-8'))
+        except (ValueError, OSError):
+            continue
+        s = m.get('stats') if isinstance(m, dict) else None
+        if not isinstance(s, dict):
+            continue
+        n += 1
+        steps = s.get('steps')
+        sid = m.get('session_id') or path
+        agg.add('Mistral Vibe', sid, (m.get('config') or {}).get('active_model'), parse_ts(m.get('start_time')),
+                s.get('session_prompt_tokens'), 0, 0, s.get('session_completion_tokens'),
+                key='vb:%s' % sid, count=steps if isinstance(steps, int) and steps > 0 else 1)
+    # nouveau format : unified/<id>/. Vibe replie le journal dans un snapshot à presque chaque
+    # fin de tour et n'en garde que 2 segments : le total replié est dans le dernier
+    # generations/<gen>/projection-state.json, le journal ne sert qu'aux réponses d'après.
+    for sdir in glob.glob(str(base / 'unified' / '*')):
+        sdir = Path(sdir)
+        gens = sorted(glob.glob(str(sdir / 'generations' / '*' / 'projection-state.json')))
+        if not gens and not (sdir / 'journal').is_dir():
+            continue
+        n += 1
+        model, ts, folded = None, None, -1
+        try:
+            m = json.load(open(sdir / 'meta.json', encoding='utf-8'))
+            cfg = m.get('config') or {}
+            model, ts = cfg.get('active_model') or cfg.get('model_name'), m.get('start_time')
+        except (ValueError, OSError, AttributeError):
+            pass
+        if gens:  # noms à 16 chiffres : le tri donne la génération la plus récente en dernier
+            try:
+                ps = json.load(open(gens[-1], encoding='utf-8'))
+                s = ps['snapshot']['session']
+                u = s.get('token_usage') or {}
+                cr = u.get('cached_input_tokens') or 0
+                folded = int(ps['snapshot_sequence'])
+                # shortcut: Vibe ne garde qu'un total par session, compté au jour de sa création
+                agg.add('Mistral Vibe', sdir.name, model, parse_ts(s.get('created_at')), (u.get('input_tokens') or 0) - cr,
+                        0, cr, u.get('output_tokens'), key='vg:%s' % sdir.name)
+            except (ValueError, OSError, KeyError, TypeError, AttributeError):
+                pass
+        for path in sorted(glob.glob(str(sdir / 'journal' / '*.jsonl'))):
+            try:  # un segment porte le numéro de son premier enregistrement
+                if int(Path(path).stem) <= folded:
+                    continue  # déjà compté dans le snapshot
+            except ValueError:
+                pass
+            for line in read_lines(path):
+                if b'"core_input"' in line and b'time_unix_ms' in line:
+                    try:
+                        ts = json.loads(line)['payload']['input']['determinism']['time_unix_ms']
+                    except (ValueError, KeyError, TypeError):
+                        pass
+                    continue
+                if b'"action_result"' not in line or b'"usage"' not in line:
+                    continue
+                try:
+                    p = json.loads(line)['payload']
+                    u = p['result']['result']['usage']
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if not isinstance(u, dict):
+                    continue
+                cr, cw = u.get('cached_input_tokens') or 0, u.get('cache_write_tokens') or 0
+                # convention OpenAI : input_tokens inclut déjà le cache
+                agg.add('Mistral Vibe', sdir.name, model, parse_ts(ts), (u.get('input_tokens') or 0) - cr - cw,
+                        cw, cr, u.get('output_tokens'), key='vu:%s|%s' % (sdir.name, p.get('action_id')))
+    return n
+
+
 PROVIDERS = [('Claude Code', claude_code), ('Codex', codex), ('Hermes', hermes), ('Gemini CLI', gemini), ('Antigravity', antigravity), ('Qwen Code', qwen),
-             ('OpenCode', opencode), ('Cline / Roo / Kilo', vscode_agents)]
+             ('OpenCode', opencode), ('Mistral Vibe', vibe), ('Cline / Roo / Kilo', vscode_agents)]
 
 
 def main():
