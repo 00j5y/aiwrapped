@@ -35,6 +35,11 @@ def t(fr, en):
     return fr if FR else en
 
 
+def short_model(name):
+    """claude-opus-4-5-20251101 -> claude-opus-4-5 (date de version retirée)."""
+    return re.sub(r'-\d{8}$', '', name) if name else name
+
+
 class Agg:
     """Accumule les compteurs, avec dédoublonnage par id de réponse."""
 
@@ -55,6 +60,7 @@ class Agg:
         if ts is None or ts.year != self.year:
             return
         inp, cw, cr, out = (max(int(v or 0), 0) for v in (inp, cw, cr, out))
+        model = short_model(model)
         total = inp + cw + cr + out
         if total == 0:
             return
