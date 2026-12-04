@@ -4,7 +4,7 @@ import { computeStats, isWrappedFile, type Stats } from '../lib/stats';
 import { demoFile } from '../lib/demo';
 import { short } from '../lib/format';
 import { L } from '../lib/i18n';
-import { storySlides, WrappedCards } from '../cards/Cards';
+import { bakeStory, storySlides, WrappedCards } from '../cards/Cards';
 import { Story } from './Story';
 import { Scaled } from './Scaled';
 
@@ -66,12 +66,13 @@ export function Generate() {
     try {
       const data: unknown = JSON.parse(await file.text());
       if (!isWrappedFile(data)) throw new Error(L('Ce fichier ne vient pas de collect.py.', "This file wasn't made by collect.py."));
-      show(computeStats(data));
+      await show(computeStats(data));
     } catch (e) {
       setError(e instanceof SyntaxError ? L('Fichier JSON illisible.', 'Unreadable JSON file.') : (e as Error).message);
     }
   }
-  function show(s: Stats) {
+  async function show(s: Stats) {
+    await bakeStory(s); // fonds prêts avant l'ouverture : le lecteur ne dessine jamais de SVG filtré
     setStats(s);
     setPlaying(true); // comme sur git-wrapped : la story se lance dès que le fichier est lu
     setTimeout(() => reel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
